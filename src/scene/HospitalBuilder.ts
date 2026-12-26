@@ -18,7 +18,30 @@ export class HospitalBuilder {
   public qrPulseRing: THREE.Mesh | null = null;
   public liftDoors: LiftDoorRig[] = [];
 
+  clear(): void {
+    const disposedTex = new Set<THREE.Texture>();
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          const anyM = m as THREE.Material & { map?: THREE.Texture | null };
+          if (anyM.map && !disposedTex.has(anyM.map)) {
+            disposedTex.add(anyM.map);
+            anyM.map.dispose();
+          }
+          m.dispose();
+        }
+      }
+    });
+    this.group.clear();
+    this.liftDoors = [];
+    this.qrPosterMesh = null;
+    this.qrPulseRing = null;
+  }
+
   build(layout: FloorLayout): void {
+    this.clear();
     const { x0, z0, x1, z1 } = layout.meta.bounds;
     const floorW = x1 - x0;
     const floorD = z1 - z0;
@@ -210,11 +233,11 @@ export class HospitalBuilder {
     // 7. Minimal low-poly furniture props (counters, benches, desks, lifts, plants — strictly grey/white/blue)
     this.buildProps(layout);
 
-    // 8. Entrance QR Poster stand (focal point of the intro scan!)
-    this.buildQrPoster(layout);
+    // 8. Entrance QR Poster + wall-mounted QR kiosks across every wing & lift lobby
+    this.buildQrKiosks(layout);
 
-    // 9. Distinctive corridor landmarks (framed minimalist paintings, wall clocks, water coolers, hallway benches)
-    this.buildLandmarks();
+    // 9. Distinctive corridor landmarks (paintings vary per floor so each level has its own feel!)
+    this.buildLandmarks(layout.meta.floorIndex ?? 0);
   }
 
   private createArtworkTexture(style: number): THREE.CanvasTexture {
@@ -309,7 +332,7 @@ export class HospitalBuilder {
     return tex;
   }
 
-  private buildLandmarks(): void {
+  private buildLandmarks(floorIndex = 0): void {
     const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
     const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
@@ -338,7 +361,7 @@ export class HospitalBuilder {
       const frame = new THREE.Mesh(new THREE.BoxGeometry(art.w + 0.1, art.h + 0.1, 0.055), frameMat);
       const canvas = new THREE.Mesh(
         new THREE.PlaneGeometry(art.w, art.h),
-        new THREE.MeshBasicMaterial({ map: this.createArtworkTexture(art.style) })
+        new THREE.MeshBasicMaterial({ map: this.createArtworkTexture((art.style + floorIndex * 2) % 6) })
       );
       canvas.position.z = 0.03;
       g.add(frame, canvas);
@@ -608,31 +631,57 @@ export class HospitalBuilder {
     }
   }
 
-  private buildQrPoster(layout: FloorLayout): void {
-    const q = layout.qrPoster;
+  private buildQrKiosks(layout: FloorLayout): void {
+    const kiosks = layout.qrKiosks && layout.qrKiosks.length > 0 ? layout.qrKiosks : [layout.qrPoster];
+    kiosks.forEach((k, idx) => {
+      this.buildSingleQrKiosk(k, layout.meta.floorLabel, idx === 0);
+    });
+  }
+
+  private buildSingleQrKiosk(
+    q: FloorLayout["qrPoster"],
+    floorLabel: string,
+    isPrimary: boolean
+  ): void {
+    const isWall = q.mounted === "wall";
     const g = new THREE.Group();
     g.position.set(q.x, q.y, q.z);
     g.rotation.y = q.rotY;
 
-    // Sleek freestanding steel pedestal (pole sits BEHIND board so it never pokes through the QR face!)
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.05, 0.44),
-      new THREE.MeshLambertMaterial({ color: 0x4a4a4a })
-    );
-    base.position.set(0, 0.025, -0.04);
-    const pole = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 1.25, 0.06),
-      new THREE.MeshLambertMaterial({ color: 0x9a9a9a })
-    );
-    pole.position.set(0, 0.625, -0.065);
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(q.width, q.height, 0.06),
-      new THREE.MeshLambertMaterial({ color: 0xffffff })
-    );
-    board.position.y = 1.48;
-    g.add(base, pole, board);
+    if (isWall) {
+      // Sleek wall-mounted QR kiosk bezel (flush on wall, zero floor clutter)
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(q.width + 0.08, q.height + 0.08, 0.055),
+        new THREE.MeshLambertMaterial({ color: 0x0a0a0a })
+      );
+      frame.position.set(0, 1.48, 0.028);
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(q.width, q.height, 0.04),
+        new THREE.MeshLambertMaterial({ color: 0xffffff })
+      );
+      board.position.set(0, 1.48, 0.045);
+      g.add(frame, board);
+    } else {
+      // Sleek freestanding steel pedestal (pole sits BEHIND board so it never pokes through the QR face!)
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.05, 0.44),
+        new THREE.MeshLambertMaterial({ color: 0x4a4a4a })
+      );
+      base.position.set(0, 0.025, -0.04);
+      const pole = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.25, 0.06),
+        new THREE.MeshLambertMaterial({ color: 0x9a9a9a })
+      );
+      pole.position.set(0, 0.625, -0.065);
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(q.width, q.height, 0.06),
+        new THREE.MeshLambertMaterial({ color: 0xffffff })
+      );
+      board.position.y = 1.48;
+      g.add(base, pole, board);
+    }
 
-    // High-contrast QR Poster texture
+    // High-contrast QR Kiosk texture with kiosk name & floor label
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 736;
@@ -656,12 +705,12 @@ export class HospitalBuilder {
     ctx.font = '600 32px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.fillText("Scan for directions", 256, 174);
 
-    // Crisp deterministic QR graphic
+    // Crisp deterministic QR graphic (seeded slightly per kiosk label)
     const size = 21;
     const cell = 15;
     const ox = Math.floor((512 - size * cell) / 2);
     const oy = 224;
-    let seed = 1854;
+    let seed = 1854 + (q.label?.length ?? 0) * 97 + Math.round(q.x * 13 + q.z * 7);
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return (seed >>> 24) & 1;
@@ -707,7 +756,7 @@ export class HospitalBuilder {
 
     ctx.fillStyle = "#4A4A4A";
     ctx.font = '500 24px Inter, "Segoe UI", system-ui, sans-serif';
-    ctx.fillText("Main Entrance · Ground floor", 256, 616);
+    ctx.fillText(`${q.label || "Directory"} · ${floorLabel}`, 256, 616);
     ctx.fillStyle = "#9A9A9A";
     ctx.font = '400 20px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.fillText("No app · No sign-up", 256, 660);
@@ -718,35 +767,46 @@ export class HospitalBuilder {
       new THREE.PlaneGeometry(q.width - 0.02, q.height - 0.02),
       new THREE.MeshBasicMaterial({ map: tex })
     );
-    face.position.set(0, 1.48, 0.032);
+    face.position.set(0, 1.48, isWall ? 0.068 : 0.032);
     g.add(face);
 
-    // Subtle ground scan pulse ring inviting interaction during intro
-    const qrPulse = new THREE.Mesh(
-      new THREE.RingGeometry(0.56, 0.66, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0x1854c8,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.4,
-        depthWrite: false,
-      })
-    );
-    qrPulse.rotation.x = -Math.PI / 2;
-    qrPulse.position.set(0, 0.03, 0.05);
-    g.add(qrPulse);
-    this.qrPulseRing = qrPulse;
+    if (isPrimary) {
+      const qrPulse = new THREE.Mesh(
+        new THREE.RingGeometry(0.56, 0.66, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0x1854c8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.4,
+          depthWrite: false,
+        })
+      );
+      qrPulse.rotation.x = -Math.PI / 2;
+      qrPulse.position.set(0, 0.03, isWall ? 0.55 : 0.05);
+      g.add(qrPulse);
+      this.qrPulseRing = qrPulse;
+      this.qrPosterMesh = face;
+    }
 
-    // Grounded contact shadow under QR pedestal
-    const qrShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.54, 20),
-      new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
-    );
-    qrShadow.rotation.x = -Math.PI / 2;
-    qrShadow.position.set(0, 0.022, -0.02);
-    g.add(qrShadow);
+    if (!isWall) {
+      const qrShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.54, 20),
+        new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
+      );
+      qrShadow.rotation.x = -Math.PI / 2;
+      qrShadow.position.set(0, 0.022, -0.02);
+      g.add(qrShadow);
+    } else {
+      // Subtle floor strip cue right beneath wall QR kiosk so visitors notice it from afar
+      const cue = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0x1854c8, transparent: true, opacity: 0.32, depthWrite: false })
+      );
+      cue.rotation.x = -Math.PI / 2;
+      cue.position.set(0, 0.022, 0.24);
+      g.add(cue);
+    }
 
-    this.qrPosterMesh = face;
     this.group.add(g);
   }
 }

@@ -38,6 +38,12 @@ export class LivingWorld {
     this.spawnInhabitants();
   }
 
+  setLiftDoors(liftDoors: LiftDoorRig[], qrPulseRing: THREE.Mesh | null): void {
+    this.liftDoors = liftDoors;
+    this.qrPulseRing = qrPulseRing;
+    if (this.qrPulseRing) this.qrPulseRing.visible = this.isIntro;
+  }
+
   setIntroActive(active: boolean): void {
     this.isIntro = active;
     if (this.qrPulseRing) this.qrPulseRing.visible = active;

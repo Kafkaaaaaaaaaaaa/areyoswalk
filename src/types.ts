@@ -24,6 +24,7 @@ export interface RoomDef {
   nodeId: string;
   landmark?: string;
   floorTint?: string;
+  floorIndex?: number;
 }
 
 export interface GraphNode {
@@ -41,6 +42,8 @@ export interface GraphEdge {
 }
 
 export interface QrPosterDef {
+  id?: string;
+  label?: string;
   x: number;
   y: number;
   z: number;
@@ -48,11 +51,14 @@ export interface QrPosterDef {
   width: number;
   height: number;
   standNodeId: string;
+  mounted?: "pedestal" | "wall";
 }
 
 export interface FloorLayout {
   meta: {
     venueName: string;
+    floorIndex?: number;
+    floorCode?: string;
     floorLabel: string;
     version: number;
     bounds: { x0: number; z0: number; x1: number; z1: number };
@@ -62,6 +68,7 @@ export interface FloorLayout {
     startYaw: number;
   };
   qrPoster: QrPosterDef;
+  qrKiosks?: QrPosterDef[];
   corridors: Array<{ x0: number; z0: number; x1: number; z1: number }>;
   rooms: RoomDef[];
   walls: WallAABB[];

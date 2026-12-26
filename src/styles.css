@@ -264,6 +264,64 @@ html, body {
   aspect-ratio: 512 / 880;
   display: block;
 }
+.floor-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.floor-strip-sm {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.floor-btn {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.floor-strip-sm .floor-btn {
+  font-size: 10.5px;
+  min-height: 24px;
+}
+.floor-btn.active {
+  background: var(--bg);
+  color: var(--brand);
+  border: 1px solid var(--line);
+}
+.dock-action-btn {
+  width: 100%;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 28px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--action);
+  background: var(--action);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dock-action-btn:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg);
+}
+
 .phone-dock-bar {
   width: 100%;
   display: grid;

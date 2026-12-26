@@ -28,6 +28,11 @@ export class PhoneMapRenderer {
     this.render(0, 19.3, Math.PI, null, "Scan QR to choose a place", true);
   }
 
+  setLayout(layout: FloorLayout): void {
+    this.layout = layout;
+    this.lastDrawTime = -1;
+  }
+
   render(
     _playerX: number,
     _playerZ: number,
@@ -178,13 +183,26 @@ export class PhoneMapRenderer {
     }
 
     // Water cooler markers (crisp small squares in Brand Blue)
-    for (const [wx, wz] of [[-11.2, 1.6], [11.2, 1.6]]) {
+    for (const [wx, wz] of [[-11.2, 1.66], [11.2, 1.66]]) {
       const [px, py] = toPx(wx, wz);
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#1854C8";
       ctx.lineWidth = 2;
       ctx.fillRect(px - 4.5, py - 4.5, 9, 9);
       ctx.strokeRect(px - 4.5, py - 4.5, 9, 9);
+    }
+
+    // QR kiosk markers (matching every real 3D kiosk on this floor)
+    const kiosks = this.layout.qrKiosks && this.layout.qrKiosks.length > 0 ? this.layout.qrKiosks : [this.layout.qrPoster];
+    for (const k of kiosks) {
+      const [kx, ky] = toPx(k.x, k.z);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = "#0A0A0A";
+      ctx.lineWidth = 2;
+      ctx.fillRect(kx - 6, ky - 6, 12, 12);
+      ctx.strokeRect(kx - 6, ky - 6, 12, 12);
+      ctx.fillStyle = "#1854C8";
+      ctx.fillRect(kx - 2.5, ky - 2.5, 5, 5);
     }
 
     // Fixed A* route line from QR start point -> destination (never moves; no live player pointer)
@@ -243,7 +261,7 @@ export class PhoneMapRenderer {
       }
     }
 
-    // Clean static footer legend (Start / Destination / Route / Art — NO live tracking dot)
+    // Clean static footer legend (Start / Destination / Route / QR kiosk — NO live tracking dot)
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, H - 96, W, 96);
     ctx.strokeStyle = "#E8E8E8";
@@ -280,11 +298,12 @@ export class PhoneMapRenderer {
     ctx.fillStyle = "#4A4A4A";
     ctx.fillText("Route", 310, ly + 0.5);
 
-    // Art landmark swatch
-    ctx.fillStyle = "#80AAFF";
-    ctx.fillRect(392, ly - 3, 16, 6);
+    // QR kiosk swatch
+    ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#0A0A0A"; ctx.lineWidth = 2;
+    ctx.fillRect(392, ly - 5, 10, 10); ctx.strokeRect(392, ly - 5, 10, 10);
+    ctx.fillStyle = "#1854C8"; ctx.fillRect(395, ly - 2, 4, 4);
     ctx.fillStyle = "#4A4A4A";
-    ctx.fillText("Painting", 416, ly + 0.5);
+    ctx.fillText("QR kiosk", 410, ly + 0.5);
 
     ctx.fillStyle = "#9A9A9A";
     ctx.font = '500 17px Inter, "Segoe UI", system-ui, sans-serif';
