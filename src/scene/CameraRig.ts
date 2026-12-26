@@ -72,7 +72,7 @@ export class CameraRig {
 
     if (this.mode === "topdown") {
       return {
-        pos: new THREE.Vector3(charX, 22.0, charZ + 4.5),
+        pos: new THREE.Vector3(charX, 30.0, charZ + 5.5),
         look: new THREE.Vector3(charX, 0.2, charZ),
       };
     }

@@ -16,12 +16,13 @@ interface PatrolWalker {
 }
 
 /**
- * Adds calm, lightweight life to the fictional hospital floor while staying strictly
- * inside the areyos monochrome + subtle blue palette:
- * - 5 ambient low-poly visitors & staff walking smooth corridor loops (soft bump collision)
- * - 3 standing counter staff (Reception, Pharmacy, Billing) + 2 seated visitors (Waiting, Cafeteria)
+ * Adds calm, lightweight life to the expanded single-floor hospital (88 m x 68 m)
+ * while staying strictly inside the areyos monochrome + subtle blue palette:
+ * - 8 ambient low-poly visitors & staff walking smooth corridor loops (soft bump collision)
+ * - 5 standing counter staff (Emergency, Reception, Pharmacy, Billing, Insurance)
+ * - 3 seated visitors (Waiting, Cafeteria, ICU Lobby)
  * - Gently cycling lift doors + indicator pulse
- * - Subtle scan pulse ring on the entrance QR poster while in intro phase
+ * - Subtle scan pulse ring on the entrance QR pedestal while in intro phase
  */
 export class LivingWorld {
   public readonly group = new THREE.Group();
@@ -50,7 +51,8 @@ export class LivingWorld {
   }
 
   private spawnPatrols(): void {
-    // Carefully offset lanes (x ± 0.9 / z ± 0.9) so ambient walkers glide calmly without crowding
+    // Carefully offset lanes (x ± 0.9 / z ± 0.9) on the 5x4 corridor grid:
+    // x in {-32, -16, 0, 16, 32}, z in {-24, -8, 8, 24}
     const specs: Array<{
       waypoints: Array<[number, number]>;
       speed: number;
@@ -61,12 +63,12 @@ export class LivingWorld {
       accent: number;
     }> = [
       {
-        // West-Central-North loop visitor (slate cardigan)
+        // Central North-West loop (Lab / ECG / Hub)
         waypoints: [
-          [-15.1, -11.2],
-          [-0.9, -11.2],
-          [-0.9, -0.9],
-          [-15.1, -0.9],
+          [-15.1, -8.9],
+          [-0.9, -8.9],
+          [-0.9, 7.1],
+          [-15.1, 7.1],
         ],
         speed: 1.45,
         pauseDuration: 1.4,
@@ -76,57 +78,57 @@ export class LivingWorld {
         accent: 0x9a9a9a,
       },
       {
-        // East corridor staff (white coat, dark slate badge)
+        // Central East spine staff (white coat, blue badge)
         waypoints: [
-          [16.85, -11.0],
-          [16.85, 11.0],
-          [15.15, 11.0],
-          [15.15, -11.0],
+          [16.85, -23.0],
+          [16.85, 23.0],
+          [15.15, 23.0],
+          [15.15, -23.0],
         ],
         speed: 1.75,
-        pauseDuration: 0.9,
+        pauseDuration: 1.0,
         jacket: 0xffffff,
         trouser: 0x6b7280,
         hair: 0x262626,
         accent: 0x1854c8,
       },
       {
-        // South corridor visitor pausing near Pharmacy & Reception
+        // South Lobby visitor passing Emergency, Reception, Pharmacy & Billing
         waypoints: [
-          [-11.5, 13.0],
-          [11.5, 13.0],
-          [11.5, 11.1],
-          [-11.5, 11.1],
+          [-29.0, 24.9],
+          [29.0, 24.9],
+          [29.0, 23.1],
+          [-29.0, 23.1],
         ],
-        speed: 1.3,
-        pauseDuration: 2.0,
+        speed: 1.35,
+        pauseDuration: 1.8,
         jacket: 0xe6e9ee,
         trouser: 0x3a3d42,
         hair: 0x404040,
         accent: 0x9a9a9a,
       },
       {
-        // Central East visitor heading between Lifts & Cafeteria
+        // Mid-South East loop (Lifts / Cafeteria / Blood Bank)
         waypoints: [
-          [1.0, 0.95],
-          [14.8, 0.95],
-          [14.8, -0.95],
-          [1.0, -0.95],
+          [0.9, 8.9],
+          [31.0, 8.9],
+          [31.0, 7.1],
+          [0.9, 7.1],
         ],
         speed: 1.5,
-        pauseDuration: 1.6,
+        pauseDuration: 1.5,
         jacket: 0xcbd2dd,
         trouser: 0x4a4a4a,
         hair: 0x262626,
         accent: 0x4a4a4a,
       },
       {
-        // North corridor nurse/staff loop
+        // North Wing Hall nurse/staff loop
         waypoints: [
-          [-14.5, -12.9],
-          [14.5, -12.9],
-          [14.5, -11.1],
-          [-14.5, -11.1],
+          [-29.0, -24.9],
+          [29.0, -24.9],
+          [29.0, -23.1],
+          [-29.0, -23.1],
         ],
         speed: 1.65,
         pauseDuration: 1.2,
@@ -134,6 +136,51 @@ export class LivingWorld {
         trouser: 0x4a4a4a,
         hair: 0x1f1f1f,
         accent: 0x1854c8,
+      },
+      {
+        // Far West Hall (Radiology / Dialysis / Physio)
+        waypoints: [
+          [-32.9, -22.0],
+          [-32.9, 22.0],
+          [-31.1, 22.0],
+          [-31.1, -22.0],
+        ],
+        speed: 1.4,
+        pauseDuration: 1.6,
+        jacket: 0xffffff,
+        trouser: 0x4a4a4a,
+        hair: 0x2f2f2f,
+        accent: 0x1854c8,
+      },
+      {
+        // Far East Hall (ENT / Eye Clinic / Records)
+        waypoints: [
+          [32.9, 22.0],
+          [32.9, -22.0],
+          [31.1, -22.0],
+          [31.1, 22.0],
+        ],
+        speed: 1.55,
+        pauseDuration: 1.3,
+        jacket: 0xe2e6ee,
+        trouser: 0x4a4a4a,
+        hair: 0x262626,
+        accent: 0x9a9a9a,
+      },
+      {
+        // Mid-North West-East visitor
+        waypoints: [
+          [-30.5, -7.1],
+          [15.0, -7.1],
+          [15.0, -8.9],
+          [-30.5, -8.9],
+        ],
+        speed: 1.3,
+        pauseDuration: 2.0,
+        jacket: 0xdce7ff,
+        trouser: 0x3a3d42,
+        hair: 0x333333,
+        accent: 0x4a4a4a,
       },
     ];
 
@@ -168,11 +215,13 @@ export class LivingWorld {
   }
 
   private spawnInhabitants(): void {
-    // Subtle stationary staff behind counters (Reception, Pharmacy, Billing) so rooms feel inhabited
+    // Stationary staff behind room counters (matched to generate-hospital.py counter coordinates)
     const counterStaff: Array<{ x: number; z: number; yaw: number; phase: number; accent: number }> = [
-      { x: -8.0, z: 20.6, yaw: Math.PI, phase: 0.0, accent: 0x1854c8 },  // Receptionist
-      { x: 8.0, z: 20.6, yaw: Math.PI, phase: 1.7, accent: 0x1854c8 },   // Pharmacist
-      { x: 24.0, z: 8.0, yaw: -Math.PI / 2, phase: 3.1, accent: 0x4a4a4a }, // Billing clerk
+      { x: -24.0, z: 32.7, yaw: Math.PI, phase: 0.4, accent: 0x1854c8 },  // Emergency
+      { x: -8.0, z: 32.7, yaw: Math.PI, phase: 0.0, accent: 0x1854c8 },   // Reception
+      { x: 8.0, z: 32.7, yaw: Math.PI, phase: 1.7, accent: 0x1854c8 },    // Pharmacy
+      { x: 24.0, z: 32.7, yaw: Math.PI, phase: 2.5, accent: 0x4a4a4a },   // Billing
+      { x: 24.0, z: 11.2, yaw: 0.0, phase: 3.1, accent: 0x4a4a4a },       // Insurance
     ];
     for (const st of counterStaff) {
       const c = new Character(null, {
@@ -190,10 +239,11 @@ export class LivingWorld {
       this.staff.push({ char: c, phase: st.phase });
     }
 
-    // Two seated visitors on benches (Waiting Area & Cafeteria)
+    // Three seated visitors on room benches (Waiting, Cafeteria, ICU Lobby)
     const seated: Array<{ x: number; z: number; yaw: number; jacket: number; phase: number }> = [
-      { x: -24.1, z: 6.4, yaw: 0.0, jacket: 0xdce1e8, phase: 0.8 },     // Waiting Area bench
-      { x: 6.8, z: 7.6, yaw: Math.PI, jacket: 0xcbd2dd, phase: 2.3 },   // Cafeteria bench
+      { x: -25.8, z: 14.0, yaw: 0.0, jacket: 0xdce1e8, phase: 0.8 },     // Waiting Lounge
+      { x: 6.2, z: 18.0, yaw: Math.PI, jacket: 0xcbd2dd, phase: 2.3 },   // Cafeteria
+      { x: 6.2, z: -18.0, yaw: 0.0, jacket: 0xe6e9ee, phase: 1.4 },      // ICU Lobby
     ];
     for (const se of seated) {
       const c = new Character(null, {
@@ -240,7 +290,6 @@ export class LivingWorld {
   }
 
   update(dt: number, timeSec: number): void {
-    // 1. Ambient patrol walkers
     for (const w of this.walkers) {
       if (w.pauseTimer > 0) {
         w.pauseTimer -= dt;
@@ -272,17 +321,14 @@ export class LivingWorld {
       }
     }
 
-    // 2. Gentle breathing / head gaze for stationary staff & seated visitors
     for (const s of this.staff) {
       const sway = Math.sin(timeSec * 0.9 + s.phase);
       s.char.chest.rotation.x = sway * 0.015;
       s.char.head.rotation.y = Math.sin(timeSec * 0.45 + s.phase * 1.4) * 0.22;
     }
 
-    // 3. Smoothly animated elevator doors + indicator light
     for (const lift of this.liftDoors) {
       const cycle = (timeSec * 0.14 + lift.phase) % 1;
-      // Closed most of the time, opens smoothly, holds briefly, closes gently
       let open = 0;
       if (cycle > 0.45 && cycle < 0.57) open = (cycle - 0.45) / 0.12;
       else if (cycle >= 0.57 && cycle < 0.72) open = 1;
@@ -297,7 +343,6 @@ export class LivingWorld {
       mat.color.setHex(open > 0.15 ? 0x80aaff : 0x1854c8);
     }
 
-    // 4. Subtle scan pulse ring on entrance QR poster during intro
     if (this.qrPulseRing && this.isIntro) {
       const t = (timeSec * 0.65) % 1;
       const s = 0.88 + t * 0.52;

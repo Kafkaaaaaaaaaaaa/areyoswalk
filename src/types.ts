@@ -54,6 +54,15 @@ export interface QrPosterDef {
   mounted?: "pedestal" | "wall";
 }
 
+export interface FloorLandmarks {
+  paintings: Array<{ x: number; z: number; rotY: number; w: number; h: number; style: number }>;
+  clocks: Array<{ x: number; z: number; rotY: number }>;
+  waterCoolers: Array<{ x: number; z: number; rotY: number }>;
+  corridorBenches: Array<{ x: number; z: number; rotY: number }>;
+  cafeTables: Array<{ x: number; z: number }>;
+  glassDoors: { x: number; z: number; width: number };
+}
+
 export interface FloorLayout {
   meta: {
     venueName: string;
@@ -73,6 +82,7 @@ export interface FloorLayout {
   rooms: RoomDef[];
   walls: WallAABB[];
   props: Array<{ kind: "desk" | "bench" | "plant" | "liftDoor" | "counter"; x: number; z: number; rotY: number; w?: number; d?: number }>;
+  landmarks?: FloorLandmarks;
   graph: {
     nodes: GraphNode[];
     edges: GraphEdge[];

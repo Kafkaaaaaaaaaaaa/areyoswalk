@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ALL_DESTINATIONS, FLOOR_LAYOUTS, type SearchableDestination } from "./data/floors";
+import { HOSPITAL_LAYOUT, SEARCHABLE_DESTINATIONS } from "./data/floors";
 import { resolvePlayerCollisions } from "./core/collision";
 import { Navigator } from "./core/pathfinding";
 import { PhoneMapRenderer } from "./map/PhoneMapRenderer";
@@ -13,7 +13,7 @@ import { InputController } from "./ui/Input";
 import type { CameraMode, FrameAspect, GamePhase, QrPosterDef, RoomDef, RouteResult } from "./types";
 import "./styles.css";
 
-const initialLayout = FLOOR_LAYOUTS[0];
+const layout = HOSPITAL_LAYOUT;
 
 class AreyosWalkApp {
   private frameEl!: HTMLElement;
@@ -22,20 +22,16 @@ class AreyosWalkApp {
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
 
-  private currentFloorIdx = 0;
-  private startFloorIdx = 0;
-  private activeStartNodeId = initialLayout.meta.startNodeId;
+  private activeStartNodeId = layout.meta.startNodeId;
   private activeStartLabel = "Main Entrance";
-  private targetFloorIdx: number | null = null;
   private targetRoom: RoomDef | null = null;
   private pickingField: "from" | "to" = "to";
   private nearbyKiosk: QrPosterDef | null = null;
   private lastKioskId = "";
-  private lastLiftPrompt = false;
 
-  private navigator = new Navigator(initialLayout);
+  private navigator = new Navigator(layout);
   private hospital = new HospitalBuilder();
-  private phoneMap = new PhoneMapRenderer(initialLayout);
+  private phoneMap = new PhoneMapRenderer(layout);
   private character = new Character(this.phoneMap.texture);
   private routeVisual = new RouteVisual();
   private living!: LivingWorld;
@@ -48,7 +44,7 @@ class AreyosWalkApp {
   private aspect: FrameAspect = "full";
   private uiHidden = false;
   private charX = 0;
-  private charZ = 19.3;
+  private charZ = 31.3;
   private charYaw = Math.PI;
   private moveSpeed = 0;
   private lastCamHighlight: CameraMode = "firstperson";
@@ -85,14 +81,8 @@ class AreyosWalkApp {
   private autoWalkBtn!: HTMLButtonElement;
   private dockAutoBtn!: HTMLButtonElement;
   private dockActionBtn!: HTMLButtonElement;
-  private dockActionMode: "none" | "scan" | "lift" = "none";
-  private floorBtns: HTMLButtonElement[] = [];
   private camBtns: Record<CameraMode, HTMLButtonElement> = {} as Record<CameraMode, HTMLButtonElement>;
   private aspectBtns: Record<FrameAspect, HTMLButtonElement> = {} as Record<FrameAspect, HTMLButtonElement>;
-
-  private get layout() {
-    return FLOOR_LAYOUTS[this.currentFloorIdx];
-  }
 
   private lastFrameMs = performance.now();
   private isTouch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
@@ -141,11 +131,6 @@ class AreyosWalkApp {
             <!-- Sleek corner phone bezel: map tap enlarges; all touchables live inside the phone! -->
             <div class="phone-dock" aria-label="Phone controls">
               <div class="phone-notch phone-notch-sm"></div>
-              <div class="floor-strip floor-strip-sm" aria-label="Floors">
-                <button class="floor-btn active" data-floor="0" type="button">G</button>
-                <button class="floor-btn" data-floor="1" type="button">1</button>
-                <button class="floor-btn" data-floor="2" type="button">2</button>
-              </div>
               <button id="miniMapBtn" class="phone-map-tap" type="button" aria-label="Open phone menu">
                 <canvas id="miniMapCanvas" class="phone-overlay-canvas" width="512" height="880"></canvas>
               </button>
@@ -169,12 +154,12 @@ class AreyosWalkApp {
                 <img src="./areyos-icon.svg" alt="areyos" />
                 <span>areyos walk</span>
               </div>
-              <span class="status-label">Ground floor</span>
+              <span class="status-label">Main floor</span>
             </div>
             <h1>Scan the entrance QR to begin.</h1>
-            <p>Walk through a fictional hospital floor by reading the live map on your phone. Follow the blue line in your hand, not on the floor.</p>
+            <p>Walk across a large fictional hospital floor using the static map on your phone. Follow the blue line in your hand, not on the floor.</p>
             <button id="scanQrBtn" class="btn btn-action" type="button">Scan QR poster</button>
-            <p class="fine">areyos shows a fixed route from the scanned QR point with no live tracking pointer. Follow the door signs, framed paintings, and corridor landmarks.</p>
+            <p class="fine">areyos shows a fixed route from the scanned QR banner with no live tracking pointer. Follow the door signs, framed paintings, and corridor landmarks.</p>
           </div>
         </div>
 
@@ -190,12 +175,6 @@ class AreyosWalkApp {
               <button id="closeMapModalBtn" class="btn btn-sm" type="button">Close</button>
             </div>
 
-            <div class="floor-strip" aria-label="Switch floor">
-              <button class="floor-btn active" data-floor="0" type="button">Ground (G)</button>
-              <button class="floor-btn" data-floor="1" type="button">First (1)</button>
-              <button class="floor-btn" data-floor="2" type="button">Second (2)</button>
-            </div>
-
             <div id="phoneTabMap" class="phone-body phone-body-map">
               <canvas id="enlargedMapCanvas" class="enlarged-map-canvas" width="512" height="880"></canvas>
             </div>
@@ -205,7 +184,7 @@ class AreyosWalkApp {
                 <div class="planner-fields">
                   <button id="fromFieldBtn" class="planner-field" type="button">
                     <span class="pf-tag">FROM</span>
-                    <span id="fromFieldVal" class="pf-val">Main Entrance · G</span>
+                    <span id="fromFieldVal" class="pf-val">Main Entrance</span>
                   </button>
                   <button id="toFieldBtn" class="planner-field active" type="button">
                     <span class="pf-tag">TO</span>
@@ -214,7 +193,7 @@ class AreyosWalkApp {
                 </div>
                 <button id="swapRouteBtn" class="swap-btn" type="button" title="Swap From and To" aria-label="Swap start and destination">↑↓</button>
               </div>
-              <input id="searchInput" class="search-input" type="search" placeholder="Search reception, pharmacy, lab, OPD..." autocomplete="off" />
+              <input id="searchInput" class="search-input" type="search" placeholder="Search room or dept..." autocomplete="off" />
               <div id="destList" class="dest-list"></div>
             </div>
 
@@ -237,7 +216,7 @@ class AreyosWalkApp {
           </div>
         </div>
 
-        <!-- Phase 4: Arrival Summary (clean compact phone-sized card) -->
+        <!-- Phase 4: Arrival Summary -->
         <div id="arrivedOverlay" class="overlay hidden">
           <div class="card card-phone">
             <div class="card-head">
@@ -248,7 +227,7 @@ class AreyosWalkApp {
               <span class="status-label">Arrived</span>
             </div>
             <h2 id="arrivedTitle">Destination reached.</h2>
-            <p id="arrivedSub">You followed the route from the entrance QR.</p>
+            <p id="arrivedSub">You followed the route from the scanned QR banner.</p>
             <div class="stats-grid">
               <div class="stat-box">
                 <div class="stat-label">Time taken</div>
@@ -294,7 +273,6 @@ class AreyosWalkApp {
     this.autoWalkBtn = document.getElementById("autoWalkBtn") as HTMLButtonElement;
     this.dockAutoBtn = document.getElementById("dockAutoBtn") as HTMLButtonElement;
     this.dockActionBtn = document.getElementById("dockActionBtn") as HTMLButtonElement;
-    this.floorBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-floor]"));
 
     document.querySelectorAll<HTMLButtonElement>("[data-cam]").forEach((b) => {
       this.camBtns[b.dataset.cam as CameraMode] = b;
@@ -315,28 +293,28 @@ class AreyosWalkApp {
     this.renderer.setClearColor(0xf7f8fa, 1);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xf7f8fa, 42, 92);
+    this.scene.fog = new THREE.Fog(0xf7f8fa, 54, 130);
 
-    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 140);
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 180);
 
     // Bright, even daylight hospital interior lighting (fast on mid-range Android)
     const hemi = new THREE.HemisphereLight(0xffffff, 0xe8ecf2, 1.7);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xffffff, 1.05);
-    sun.position.set(14, 34, 22);
+    sun.position.set(18, 42, 28);
     this.scene.add(sun);
     const fill = new THREE.DirectionalLight(0xeef3ff, 0.7);
-    fill.position.set(-22, 18, -16);
+    fill.position.set(-28, 22, -24);
     this.scene.add(fill);
 
-    this.hospital.build(this.layout);
+    this.hospital.build(layout);
     this.scene.add(this.hospital.group);
     this.living = new LivingWorld(this.hospital.liftDoors, this.hospital.qrPulseRing);
     this.scene.add(this.living.group);
     this.scene.add(this.routeVisual.group);
     this.scene.add(this.character.root);
 
-    this.cameraRig = new CameraRig(this.camera, this.layout);
+    this.cameraRig = new CameraRig(this.camera, layout);
     this.handleResize();
     window.addEventListener("resize", () => this.handleResize());
   }
@@ -401,33 +379,21 @@ class AreyosWalkApp {
       this.resetToEntrance();
     });
 
-    this.floorBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.floor);
-        if (this.phase === "intro") this.introOverlay.classList.add("hidden");
-        this.switchFloor(idx, idx !== this.currentFloorIdx, true);
-      });
-    });
-
     this.fromFieldBtn.addEventListener("click", () => this.setPickingField("from"));
     this.toFieldBtn.addEventListener("click", () => this.setPickingField("to"));
     document.getElementById("swapRouteBtn")!.addEventListener("click", () => this.swapRouteEndpoints());
 
     this.dockActionBtn.addEventListener("click", () => {
-      if (this.dockActionMode === "lift" && this.targetFloorIdx !== null && this.targetFloorIdx !== this.currentFloorIdx) {
-        this.switchFloor(this.targetFloorIdx, true, false);
-      } else if (this.dockActionMode === "scan" && this.nearbyKiosk) {
-        this.startFloorIdx = this.currentFloorIdx;
-        this.activeStartNodeId = this.nearbyKiosk.standNodeId;
-        this.activeStartLabel = this.nearbyKiosk.label || "QR banner";
-        this.syncPlannerFields();
-        this.showToast(`Scanned ${this.activeStartLabel}`);
-        if (this.targetRoom && this.targetFloorIdx !== null) {
-          this.routeToTarget(this.targetFloorIdx, this.targetRoom, false);
-        } else {
-          this.pickingField = "to";
-          this.openDestinationPicker();
-        }
+      if (!this.nearbyKiosk) return;
+      this.activeStartNodeId = this.nearbyKiosk.standNodeId;
+      this.activeStartLabel = this.nearbyKiosk.label || "QR banner";
+      this.syncPlannerFields();
+      this.showToast(`Scanned ${this.activeStartLabel}`);
+      if (this.targetRoom) {
+        this.routeToTarget(this.targetRoom, false);
+      } else {
+        this.pickingField = "to";
+        this.openDestinationPicker();
       }
     });
 
@@ -512,14 +478,8 @@ class AreyosWalkApp {
   }
 
   private syncPlannerFields(): void {
-    const startFl = FLOOR_LAYOUTS[this.startFloorIdx];
-    this.fromFieldVal.textContent = `${this.activeStartLabel} · ${startFl.meta.floorCode}`;
-    if (this.targetRoom && this.targetFloorIdx !== null) {
-      const targetFl = FLOOR_LAYOUTS[this.targetFloorIdx];
-      this.toFieldVal.textContent = `${this.targetRoom.shortLabel} · ${targetFl.meta.floorCode}`;
-    } else {
-      this.toFieldVal.textContent = "Choose destination";
-    }
+    this.fromFieldVal.textContent = this.activeStartLabel;
+    this.toFieldVal.textContent = this.targetRoom ? this.targetRoom.shortLabel : "Choose destination";
     this.fromFieldBtn.classList.toggle("active", this.pickingField === "from");
     this.toFieldBtn.classList.toggle("active", this.pickingField === "to");
     this.searchInput.placeholder =
@@ -537,42 +497,29 @@ class AreyosWalkApp {
   }
 
   private swapRouteEndpoints(): void {
-    if (!this.targetRoom || this.targetFloorIdx === null) {
+    if (!this.targetRoom) {
       this.showToast("Pick a destination first");
       return;
     }
-    const oldStartFloor = this.startFloorIdx;
     const oldStartNode = this.activeStartNodeId;
-
-    // Resolve room matching old start node (or fall back to first searchable room on that floor)
     const oldStartRoom =
-      FLOOR_LAYOUTS[oldStartFloor].rooms.find(
-        (r) => r.nodeId === oldStartNode || `c_${r.id}` === oldStartNode
-      ) ||
-      FLOOR_LAYOUTS[oldStartFloor].rooms.find((r) => r.searchable)!;
+      layout.rooms.find((r) => r.nodeId === oldStartNode || `c_${r.id}` === oldStartNode) ||
+      layout.rooms.find((r) => r.searchable)!;
 
-    this.startFloorIdx = this.targetFloorIdx;
     this.activeStartNodeId = this.targetRoom.nodeId;
     this.activeStartLabel = this.targetRoom.shortLabel;
-
-    this.targetFloorIdx = oldStartFloor;
     this.targetRoom = oldStartRoom;
     this.syncPlannerFields();
 
-    if (this.currentFloorIdx !== this.startFloorIdx) {
-      this.switchFloor(this.startFloorIdx, false, true, true);
-    }
     this.teleportToNodeOutside(this.activeStartNodeId);
-    this.routeToTarget(this.targetFloorIdx, this.targetRoom, false);
+    this.routeToTarget(this.targetRoom, false);
     this.showToast("Route swapped");
   }
 
   private teleportToNodeOutside(nodeId: string): void {
-    const fl = this.layout;
-    // If starting from a room interior, place walker calmly in its corridor doorway node facing down the hall
-    const roomMatch = fl.rooms.find((r) => r.nodeId === nodeId);
+    const roomMatch = layout.rooms.find((r) => r.nodeId === nodeId);
     const doorNode = roomMatch ? this.navigator.getNode(`c_${roomMatch.id}`) : undefined;
-    const n = doorNode || this.navigator.getNode(nodeId) || this.navigator.getNode(fl.meta.startNodeId)!;
+    const n = doorNode || this.navigator.getNode(nodeId) || this.navigator.getNode(layout.meta.startNodeId)!;
     this.charX = n.x;
     this.charZ = n.z;
     if (roomMatch) {
@@ -580,104 +527,23 @@ class AreyosWalkApp {
     }
   }
 
-  private syncFloorButtons(): void {
-    this.floorBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.floor) === this.currentFloorIdx));
-  }
-
-  private switchFloor(floorIdx: number, spawnAtLifts = true, keepIntroOff = true, deferRoute = false): void {
-    if (floorIdx < 0 || floorIdx >= FLOOR_LAYOUTS.length) return;
-    this.currentFloorIdx = floorIdx;
-    this.autoWalk.stop(this.cameraRig);
-    this.syncAutoButtons();
-    this.syncFloorButtons();
-
-    const fl = this.layout;
-    this.navigator = new Navigator(fl);
-    this.hospital.build(fl);
-    this.living.setLiftDoors(this.hospital.liftDoors, this.hospital.qrPulseRing);
-    this.phoneMap.setLayout(fl);
-
-    if (!deferRoute) {
-      const keepExistingCrossFloorStart =
-        this.targetRoom !== null && this.targetFloorIdx !== null && this.startFloorIdx !== floorIdx;
-      if (spawnAtLifts) {
-        const liftNode = this.navigator.getNode("c_lifts")!;
-        this.charX = liftNode.x;
-        this.charZ = liftNode.z;
-        this.charYaw = 0; // Face South out into Central corridor
-        if (!keepExistingCrossFloorStart) {
-          this.startFloorIdx = floorIdx;
-          this.activeStartNodeId = "c_lifts";
-          this.activeStartLabel = "Lifts";
-        }
-      } else {
-        const sn = this.navigator.getNode(fl.meta.startNodeId)!;
-        this.charX = sn.x;
-        this.charZ = sn.z;
-        this.charYaw = fl.meta.startYaw;
-        if (!keepExistingCrossFloorStart) {
-          this.startFloorIdx = floorIdx;
-          this.activeStartNodeId = fl.meta.startNodeId;
-          this.activeStartLabel = floorIdx === 0 ? "Main Entrance" : "Lifts";
-        }
-      }
-      this.syncPlannerFields();
-    }
-
-    this.moveSpeed = 0;
-    if (keepIntroOff && this.phase === "intro") {
-      this.phase = "walking";
-      this.introOverlay.classList.add("hidden");
-      this.living.setIntroActive(false);
-    }
-
-    if (deferRoute) return;
-
-    if (this.targetRoom && this.targetFloorIdx !== null) {
-      this.routeToTarget(this.targetFloorIdx, this.targetRoom, false);
-    } else {
-      this.currentRoute = null;
-      this.routeVisual.clear();
-      this.lastInstruction = `On ${fl.meta.floorLabel} · Pick a destination.`;
-      this.statusLabel.textContent = fl.meta.floorLabel;
-      this.statusText.textContent = "Scan any QR kiosk or tap Places.";
-      this.statusMeta.textContent = "12 QR banners on G · 11 on 1 & 2";
-      const originId = this.currentFloorIdx === this.startFloorIdx ? this.activeStartNodeId : undefined;
-      this.phoneMap.render(this.charX, this.charZ, this.charYaw, null, this.lastInstruction, true, performance.now(), originId);
-      this.copyPhoneCanvas();
-    }
-    this.showToast(fl.meta.floorLabel);
-  }
-
   private resetToEntrance(): void {
     this.autoWalk.stop(this.cameraRig);
     this.syncAutoButtons();
     this.toastEl.classList.add("hidden");
-    this.currentFloorIdx = 0;
-    this.startFloorIdx = 0;
-    this.activeStartNodeId = initialLayout.meta.startNodeId;
+    this.activeStartNodeId = layout.meta.startNodeId;
     this.activeStartLabel = "Main Entrance";
-    this.targetFloorIdx = null;
     this.targetRoom = null;
     this.pickingField = "to";
     this.nearbyKiosk = null;
     this.lastKioskId = "";
-    this.lastLiftPrompt = false;
-    this.dockActionMode = "none";
     this.dockActionBtn.classList.add("hidden");
-    this.syncFloorButtons();
     this.syncPlannerFields();
 
-    const fl = this.layout;
-    this.navigator = new Navigator(fl);
-    this.hospital.build(fl);
-    this.living.setLiftDoors(this.hospital.liftDoors, this.hospital.qrPulseRing);
-    this.phoneMap.setLayout(fl);
-
-    const startNode = this.navigator.getNode(fl.meta.startNodeId)!;
+    const startNode = this.navigator.getNode(layout.meta.startNodeId)!;
     this.charX = startNode.x;
     this.charZ = startNode.z;
-    this.charYaw = fl.meta.startYaw;
+    this.charYaw = layout.meta.startYaw;
     this.moveSpeed = 0;
     this.currentRoute = null;
     this.wrongTurns = 0;
@@ -701,10 +567,11 @@ class AreyosWalkApp {
     this.cameraRig.setCinematic(intro.pos, intro.look);
     this.cameraRig.snap(this.charX, this.charZ, this.charYaw, this.character.getPhoneWorldPosition(this.tmpPhonePos));
 
-    this.statusLabel.textContent = "Main entrance · G";
+    const kioskTotal = layout.qrKiosks?.length ?? 1;
+    this.statusLabel.textContent = "Main entrance";
     this.statusText.textContent = "Scan the QR poster to start.";
-    this.statusMeta.textContent = "3 floors · 34 QR banners";
-    this.phoneMap.render(this.charX, this.charZ, this.charYaw, null, this.lastInstruction, true);
+    this.statusMeta.textContent = `${SEARCHABLE_DESTINATIONS.length} places · ${kioskTotal} QR banners`;
+    this.phoneMap.render(this.charX, this.charZ, this.charYaw, null, this.lastInstruction, true, performance.now(), this.activeStartNodeId);
     this.copyPhoneCanvas();
   }
 
@@ -723,33 +590,26 @@ class AreyosWalkApp {
     const q = this.searchInput.value.trim().toLowerCase();
     this.destList.innerHTML = "";
 
-    // When choosing FROM, include every QR banner AND every room across all 3 floors
     if (this.pickingField === "from") {
-      const kioskHits: Array<{ floorIndex: number; floorCode: string; label: string; nodeId: string }> = [];
-      FLOOR_LAYOUTS.forEach((fl, fi) => {
-        const ks = fl.qrKiosks && fl.qrKiosks.length > 0 ? fl.qrKiosks : [fl.qrPoster];
-        for (const k of ks) {
-          const lbl = k.label || "QR banner";
-          const hay = `${lbl} qr banner kiosk ${fl.meta.floorLabel} ${fl.meta.floorCode}`.toLowerCase();
-          if (!q || hay.includes(q)) {
-            kioskHits.push({ floorIndex: fi, floorCode: fl.meta.floorCode ?? String(fi), label: lbl, nodeId: k.standNodeId });
-          }
-        }
+      const ks = layout.qrKiosks && layout.qrKiosks.length > 0 ? layout.qrKiosks : [layout.qrPoster];
+      const kioskHits = ks.filter((k) => {
+        const hay = `${k.label || "QR banner"} qr banner kiosk`.toLowerCase();
+        return !q || hay.includes(q);
       });
-      for (const kh of q ? kioskHits : kioskHits.slice(0, 12)) {
+      for (const k of q ? kioskHits : kioskHits.slice(0, 12)) {
+        const lbl = k.label || "QR banner";
         const b = document.createElement("button");
         b.type = "button";
         b.className = "dest-btn";
-        b.innerHTML = `<span>${kh.label}</span><span class="cat">${kh.floorCode} · QR</span>`;
-        b.addEventListener("click", () => this.selectOrigin(kh.floorIndex, kh.nodeId, kh.label));
+        b.innerHTML = `<span>${lbl}</span><span class="cat">QR</span>`;
+        b.addEventListener("click", () => this.selectOrigin(k.standNodeId, lbl));
         this.destList.appendChild(b);
       }
     }
 
-    const list: SearchableDestination[] = ALL_DESTINATIONS.filter((item) => {
+    const list: RoomDef[] = SEARCHABLE_DESTINATIONS.filter((r) => {
       if (!q) return true;
-      const r = item.room;
-      const hay = [r.name, r.shortLabel, item.floorLabel, item.floorCode, ...r.aliases].join(" ").toLowerCase();
+      const hay = [r.name, r.shortLabel, r.category, ...r.aliases].join(" ").toLowerCase();
       return hay.includes(q);
     });
     if (list.length === 0 && this.destList.children.length === 0) {
@@ -764,32 +624,28 @@ class AreyosWalkApp {
       dining: "Dining",
       entrance: "Entrance",
     };
-    for (const item of list) {
+    for (const r of list) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "dest-btn";
-      b.innerHTML = `<span>${item.room.name}</span><span class="cat">${item.floorCode} · ${catMap[item.room.category] || ""}</span>`;
+      b.innerHTML = `<span>${r.name}</span><span class="cat">${catMap[r.category] || ""}</span>`;
       b.addEventListener("click", () => {
         if (this.pickingField === "from") {
-          this.selectOrigin(item.floorIndex, item.room.nodeId, item.room.shortLabel);
+          this.selectOrigin(r.nodeId, r.shortLabel);
         } else {
-          this.selectDestination(item.room, item.floorIndex);
+          this.selectDestination(r);
         }
       });
       this.destList.appendChild(b);
     }
   }
 
-  private selectOrigin(floorIdx: number, nodeId: string, label: string): void {
-    this.startFloorIdx = floorIdx;
+  private selectOrigin(nodeId: string, label: string): void {
     this.activeStartNodeId = nodeId;
     this.activeStartLabel = label;
-    if (this.currentFloorIdx !== floorIdx) {
-      this.switchFloor(floorIdx, false, true, true);
-    }
     this.teleportToNodeOutside(nodeId);
-    if (this.targetRoom && this.targetFloorIdx !== null) {
-      this.routeToTarget(this.targetFloorIdx, this.targetRoom, true);
+    if (this.targetRoom) {
+      this.routeToTarget(this.targetRoom, true);
       this.showToast(`Route from ${label}`);
     } else {
       this.pickingField = "to";
@@ -803,25 +659,18 @@ class AreyosWalkApp {
     }
   }
 
-  private selectDestination(room: RoomDef, destFloorIdx = this.currentFloorIdx): void {
-    this.targetFloorIdx = destFloorIdx;
+  private selectDestination(room: RoomDef): void {
     this.targetRoom = room;
     this.pickingField = "to";
     this.syncPlannerFields();
     this.startTimeMs = performance.now();
     this.wrongTurns = 0;
     this.offRouteCooldown = 0;
-    this.routeToTarget(destFloorIdx, room, true);
+    this.routeToTarget(room, true);
   }
 
-  private routeToTarget(destFloorIdx: number, room: RoomDef, closeModal: boolean): void {
-    const fl = this.layout;
-    const isOnStartFloor = this.currentFloorIdx === this.startFloorIdx;
-    const isOnDestFloor = this.currentFloorIdx === destFloorIdx;
-    const legStartNode = isOnStartFloor ? this.activeStartNodeId : "c_lifts";
-    const isCrossFloor = destFloorIdx !== this.currentFloorIdx;
-    const legRoom = isCrossFloor ? fl.rooms.find((r) => r.id === "lifts")! : room;
-    const route = this.navigator.computeRoute(legStartNode, legRoom);
+  private routeToTarget(room: RoomDef, closeModal: boolean): void {
+    const route = this.navigator.computeRoute(this.activeStartNodeId, room);
     if (!route) {
       this.showToast("Could not find a route.");
       return;
@@ -836,35 +685,31 @@ class AreyosWalkApp {
     this.cameraRig.setCinematic(null, null);
     this.syncPlannerFields();
 
-    const targetFl = FLOOR_LAYOUTS[destFloorIdx];
-    this.lastInstruction = isCrossFloor
-      ? `Go to Lifts · Then ${targetFl.meta.floorLabel}.`
-      : !isOnDestFloor
-      ? `On ${fl.meta.floorLabel} · Take Lifts.`
-      : this.formatFixedRouteCue(route);
-    this.statusLabel.textContent = isCrossFloor
-      ? `To ${room.shortLabel} · FL ${targetFl.meta.floorCode}`
-      : `To ${room.shortLabel} · ${fl.meta.floorCode}`;
+    this.lastInstruction = this.formatFixedRouteCue(route);
+    this.statusLabel.textContent = `To ${room.shortLabel}`;
     this.statusText.textContent = this.lastInstruction;
     this.statusMeta.textContent = `${route.distanceMeters} m · From ${this.activeStartLabel}`;
-    this.phoneMap.render(this.charX, this.charZ, this.charYaw, route, this.lastInstruction, true);
+    this.phoneMap.render(this.charX, this.charZ, this.charYaw, route, this.lastInstruction, true, performance.now(), this.activeStartNodeId);
     this.copyPhoneCanvas();
   }
 
   private formatFixedRouteCue(route: RouteResult): string {
+    if (route.distanceMeters === 0 && route.steps[0]) return route.steps[0].instruction;
     const turns = route.steps.filter((s) => s.turn === "left" || s.turn === "right");
     if (turns.length === 0) return `Straight ahead to ${route.destination.shortLabel}.`;
-    return turns
-      .slice(0, 2)
-      .map((s) =>
-        s.instruction
-          .replace(/^Turn /, "")
-          .replace(/\.$/, "")
-          .replace(/^left/, "Left")
-          .replace(/^right/, "Right")
-          .replace("Junction", "Jct")
-      )
-      .join(" · ") + ".";
+    return (
+      turns
+        .slice(0, 2)
+        .map((s) =>
+          s.instruction
+            .replace(/^Turn /, "")
+            .replace(/\.$/, "")
+            .replace(/^left/, "Left")
+            .replace(/^right/, "Right")
+            .replace("Junction", "Jct")
+        )
+        .join(" · ") + "."
+    );
   }
 
   private toggleAutoWalk(): void {
@@ -875,9 +720,8 @@ class AreyosWalkApp {
       return;
     }
     if (!this.currentRoute) {
-      // Pick Radiology on Ground floor (or first searchable room on current floor)
-      const defRoom = this.layout.rooms.find((r) => r.id === "radiology") || this.layout.rooms.find((r) => r.searchable)!;
-      this.selectDestination(defRoom, this.currentFloorIdx);
+      const defRoom = layout.rooms.find((r) => r.id === "radiology") || SEARCHABLE_DESTINATIONS[0];
+      this.selectDestination(defRoom);
     }
     if (this.currentRoute) {
       this.autoWalk.start(this.currentRoute, this.charX, this.charZ);
@@ -917,7 +761,7 @@ class AreyosWalkApp {
     this.toastEl.classList.add("hidden");
     this.elapsedSeconds = Math.max(1, Math.round((performance.now() - this.startTimeMs) / 1000));
     document.getElementById("arrivedTitle")!.textContent = `Reached ${this.currentRoute.destination.name}.`;
-    document.getElementById("arrivedSub")!.textContent = `Journey complete on ${this.layout.meta.floorLabel}.`;
+    document.getElementById("arrivedSub")!.textContent = `Route from ${this.activeStartLabel} complete.`;
     document.getElementById("statTime")!.textContent = `${this.elapsedSeconds}s`;
     document.getElementById("statWrong")!.textContent = `${this.wrongTurns}`;
     this.arrivedOverlay.classList.remove("hidden");
@@ -948,26 +792,19 @@ class AreyosWalkApp {
         this.charZ = res.z;
         this.charYaw = res.yaw;
         this.moveSpeed = res.speed;
-        // Only toggle DOM class when AutoWalk actually transitions camera mode
         if (this.cameraRig.mode !== this.lastCamHighlight) {
           this.lastCamHighlight = this.cameraRig.mode;
           Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === this.cameraRig.mode));
         }
         if (res.arrived) {
-          if (this.targetFloorIdx !== null && this.targetFloorIdx !== this.currentFloorIdx) {
-            this.switchFloor(this.targetFloorIdx, true, false);
-          } else {
-            this.handleArrival();
-          }
+          this.handleArrival();
         }
       } else {
         const axes = this.input.getAxes();
-        const walkSpeed = 2.25; // calm indoor walking pace
+        const walkSpeed = 2.55; // calm, comfortable pace across the larger 88m hospital floor
         const turnRate = 1.85;  // smooth, predictable steering (~106 deg/s)
 
-      // In first person, move steadily forward/back along heading and steer calmly left/right
-      if (this.cameraRig.mode === "topdown") {
-          // Overhead map view: direct screen-aligned world axes (W=North, S=South, A=West, D=East)
+        if (this.cameraRig.mode === "topdown") {
           const mag = Math.hypot(axes.x, axes.y);
           if (mag > 0.04) {
             const scale = Math.min(1, mag);
@@ -976,14 +813,14 @@ class AreyosWalkApp {
             const pushed = this.living.resolvePlayerPush(
               this.charX + vx * dt,
               this.charZ + vz * dt,
-              this.layout.meta.playerRadius
+              layout.meta.playerRadius
             );
             const resolved = resolvePlayerCollisions(
               pushed.x,
               pushed.z,
-              this.layout.meta.playerRadius,
-              this.layout.walls,
-              this.layout.meta.bounds
+              layout.meta.playerRadius,
+              layout.walls,
+              layout.meta.bounds
             );
             const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
             this.charX = resolved.x;
@@ -1001,13 +838,12 @@ class AreyosWalkApp {
             if (this.moveSpeed < 0.04) this.moveSpeed = 0;
           }
         } else {
-          // Follow / Phone view: stable heading control (eliminates camera-feedback drift & swerving)
           if (Math.abs(axes.x) > 0.04) {
             this.charYaw -= axes.x * turnRate * dt;
           }
           const fwdInput = -axes.y;
           if (Math.abs(fwdInput) > 0.04) {
-            const speedFactor = fwdInput < 0 ? 0.65 : 1.0; // gentle reverse step without spinning 180 deg
+            const speedFactor = fwdInput < 0 ? 0.65 : 1.0;
             const fwdX = Math.sin(this.charYaw);
             const fwdZ = Math.cos(this.charYaw);
             const vx = fwdX * fwdInput * walkSpeed * speedFactor;
@@ -1016,14 +852,14 @@ class AreyosWalkApp {
             const pushed = this.living.resolvePlayerPush(
               this.charX + vx * dt,
               this.charZ + vz * dt,
-              this.layout.meta.playerRadius
+              layout.meta.playerRadius
             );
             const resolved = resolvePlayerCollisions(
               pushed.x,
               pushed.z,
-              this.layout.meta.playerRadius,
-              this.layout.walls,
-              this.layout.meta.bounds
+              layout.meta.playerRadius,
+              layout.walls,
+              layout.meta.bounds
             );
             const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
             this.charX = resolved.x;
@@ -1031,14 +867,12 @@ class AreyosWalkApp {
             const targetSpeed = dt > 0 ? actualDist / dt : 0;
             this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
           } else {
-            // Crisp stop with zero coasting drift
             this.moveSpeed *= Math.exp(-dt * 24);
             if (this.moveSpeed < 0.04) this.moveSpeed = 0;
           }
         }
       }
 
-      // Fixed route: track off-route steps calmly without moving/redrawing the QR route line
       if (this.currentRoute && !this.autoWalk.active) {
         const dRoute = this.navigator.distanceToRoute(this.charX, this.charZ, this.currentRoute);
         if (dRoute > 2.65 && this.offRouteCooldown <= 0) {
@@ -1046,64 +880,33 @@ class AreyosWalkApp {
           this.offRouteCooldown = 3.5;
           this.showToast("Off route — follow the blue line");
         }
-
-        // Check arrival inside destination radius (if cross-floor leg at Lifts, prompt lift transfer instead of ending!)
         const [gx, gz] = this.currentRoute.points[this.currentRoute.points.length - 1];
-        const nearGoal = Math.hypot(gx - this.charX, gz - this.charZ) < 1.8;
-        const isLiftLeg = this.targetFloorIdx !== null && this.targetFloorIdx !== this.currentFloorIdx;
-        if (nearGoal) {
-          if (isLiftLeg) {
-            if (this.autoWalk.active) {
-              this.switchFloor(this.targetFloorIdx!, true, false);
-            }
-          } else {
-            this.handleArrival();
-          }
+        if (Math.hypot(gx - this.charX, gz - this.charZ) < 1.8) {
+          this.handleArrival();
         }
       }
 
-      // Context action button INSIDE the corner phone bezel (Take lift OR Scan nearby QR kiosk)
-      if (this.phase === "walking") {
-        const isLiftLeg = this.targetFloorIdx !== null && this.targetFloorIdx !== this.currentFloorIdx;
-        const liftRoom = this.layout.rooms.find((r) => r.id === "lifts");
-        const liftNode = liftRoom ? this.navigator.getNode(liftRoom.nodeId) : undefined;
-        const nearLift =
-          isLiftLeg &&
-          !!liftNode &&
-          Math.hypot(liftNode.x - this.charX, liftNode.z - this.charZ) < 3.6;
-
-        let foundKiosk: QrPosterDef | null = null;
-        if (!nearLift) {
-          const kiosks = this.layout.qrKiosks ?? [this.layout.qrPoster];
-          for (const k of kiosks) {
-            if (Math.hypot(k.x - this.charX, k.z - this.charZ) < 3.3) {
-              foundKiosk = k;
-              break;
-            }
-          }
+      // Nearby QR banner prompt inside the corner phone bezel
+      let foundKiosk: QrPosterDef | null = null;
+      const kiosks = layout.qrKiosks ?? [layout.qrPoster];
+      for (const k of kiosks) {
+        if (Math.hypot(k.x - this.charX, k.z - this.charZ) < 3.3) {
+          foundKiosk = k;
+          break;
         }
-        this.nearbyKiosk = foundKiosk;
-        const kid = foundKiosk?.id ?? "";
-        if (nearLift !== this.lastLiftPrompt || kid !== this.lastKioskId) {
-          this.lastLiftPrompt = nearLift;
-          this.lastKioskId = kid;
-          if (nearLift && this.targetFloorIdx !== null) {
-            const targetFl = FLOOR_LAYOUTS[this.targetFloorIdx];
-            this.dockActionMode = "lift";
-            this.dockActionBtn.textContent = `Take lift → ${targetFl.meta.floorCode}`;
-            this.dockActionBtn.classList.remove("hidden");
-          } else if (foundKiosk) {
-            this.dockActionMode = "scan";
-            this.dockActionBtn.textContent = `Scan QR · ${foundKiosk.label || "Kiosk"}`;
-            this.dockActionBtn.classList.remove("hidden");
-          } else {
-            this.dockActionMode = "none";
-            this.dockActionBtn.classList.add("hidden");
-          }
+      }
+      this.nearbyKiosk = foundKiosk;
+      const kid = foundKiosk?.id ?? "";
+      if (kid !== this.lastKioskId) {
+        this.lastKioskId = kid;
+        if (foundKiosk) {
+          this.dockActionBtn.textContent = `Scan QR · ${foundKiosk.label || "Banner"}`;
+          this.dockActionBtn.classList.remove("hidden");
+        } else {
+          this.dockActionBtn.classList.add("hidden");
         }
       }
 
-      // Fixed static map & written route cues (no live pointer/tracking updates while walking)
       if (this.currentRoute && this.phase === "walking") {
         const sec = Math.max(0, Math.round((nowMs - this.startTimeMs) / 1000));
         this.statusMeta.textContent = `${this.currentRoute.distanceMeters} m · ${sec}s · Wrong turns: ${this.wrongTurns}`;
@@ -1114,8 +917,8 @@ class AreyosWalkApp {
 
     let turnGlance = 0;
     if (this.currentRoute && this.phase === "walking") {
-      if (this.lastInstruction.includes("Turn left")) turnGlance = 1;
-      else if (this.lastInstruction.includes("Turn right")) turnGlance = -1;
+      if (this.lastInstruction.includes("Left")) turnGlance = 1;
+      else if (this.lastInstruction.includes("Right")) turnGlance = -1;
     }
 
     this.character.root.visible = this.cameraRig.mode !== "firstperson";
@@ -1128,19 +931,15 @@ class AreyosWalkApp {
     const phonePos = this.character.getPhoneWorldPosition(this.tmpPhonePos);
     this.cameraRig.update(dt, this.charX, this.charZ, this.charYaw, phonePos, this.moveSpeed);
 
-    const originId = this.currentFloorIdx === this.startFloorIdx ? this.activeStartNodeId : undefined;
-    const redrew = this.phoneMap.render(this.charX, this.charZ, this.charYaw, this.currentRoute, this.lastInstruction, false, nowMs, originId);
+    const redrew = this.phoneMap.render(this.charX, this.charZ, this.charYaw, this.currentRoute, this.lastInstruction, false, nowMs, this.activeStartNodeId);
     if (redrew) this.copyPhoneCanvas();
 
     this.renderer.render(this.scene, this.camera);
   };
 
   private exposeDebugHook(): void {
-    // Clean read/staging hook used for automated stage screenshots & QA verification
     (window as unknown as Record<string, unknown>).__areyosWalk = {
       setState: (opts: {
-        floor?: number;
-        destFloor?: number;
         phase?: GamePhase;
         destId?: string;
         cam?: CameraMode;
@@ -1155,18 +954,14 @@ class AreyosWalkApp {
         triggerArrive?: boolean;
         wrongTurns?: number;
       }) => {
-        if (typeof opts.floor === "number" && opts.floor !== this.currentFloorIdx) {
-          this.switchFloor(opts.floor, true, true);
-        }
         if (opts.aspect) this.setAspect(opts.aspect);
         if (typeof opts.hideUi === "boolean") this.setUiHidden(opts.hideUi);
         if (typeof opts.x === "number") this.charX = opts.x;
         if (typeof opts.z === "number") this.charZ = opts.z;
         if (typeof opts.yaw === "number") this.charYaw = opts.yaw;
         if (opts.destId) {
-          const df = typeof opts.destFloor === "number" ? opts.destFloor : this.currentFloorIdx;
-          const rm = FLOOR_LAYOUTS[df].rooms.find((r) => r.id === opts.destId);
-          if (rm) this.selectDestination(rm, df);
+          const rm = layout.rooms.find((r) => r.id === opts.destId);
+          if (rm) this.selectDestination(rm);
         }
         if (typeof opts.wrongTurns === "number") this.wrongTurns = opts.wrongTurns;
         if (opts.phase) {
@@ -1193,8 +988,7 @@ class AreyosWalkApp {
         this.character.update(0.016, opts.phase === "walking" ? 3.2 : 0);
         const pp = this.character.getPhoneWorldPosition(this.tmpPhonePos);
         this.cameraRig.snap(this.charX, this.charZ, this.charYaw, pp);
-        const originId = this.currentFloorIdx === this.startFloorIdx ? this.activeStartNodeId : undefined;
-        this.phoneMap.render(this.charX, this.charZ, this.charYaw, this.currentRoute, this.lastInstruction, true, performance.now(), originId);
+        this.phoneMap.render(this.charX, this.charZ, this.charYaw, this.currentRoute, this.lastInstruction, true, performance.now(), this.activeStartNodeId);
         this.copyPhoneCanvas();
         this.renderer.render(this.scene, this.camera);
       },
@@ -1203,13 +997,11 @@ class AreyosWalkApp {
         triangles: this.renderer.info.render.triangles,
         geometries: this.renderer.info.memory.geometries,
         textures: this.renderer.info.memory.textures,
-        floor: this.currentFloorIdx,
-        floorCode: this.layout.meta.floorCode,
-        startFloor: this.startFloorIdx,
+        bounds: layout.meta.bounds,
+        roomCount: SEARCHABLE_DESTINATIONS.length,
+        kioskCount: layout.qrKiosks?.length ?? 1,
         startNode: this.activeStartNodeId,
         startLabel: this.activeStartLabel,
-        kioskCount: this.layout.qrKiosks?.length ?? 1,
-        targetFloor: this.targetFloorIdx,
         targetId: this.targetRoom?.id ?? null,
         aspect: this.aspect,
         phase: this.phase,

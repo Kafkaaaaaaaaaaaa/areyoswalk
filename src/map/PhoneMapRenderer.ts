@@ -83,7 +83,7 @@ export class PhoneMapRenderer {
     ctx.fillText(route ? `TO ${route.destination.shortLabel.toUpperCase()}` : "READY", 28, 120);
 
     ctx.fillStyle = "#0A0A0A";
-    ctx.font = '600 21px Inter, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '600 19px Inter, "Segoe UI", system-ui, sans-serif';
     this.drawTruncated(ctx, instruction || "Select a destination", 28, 162, W - 56);
 
     // Map viewport box (fills width tightly so corridors, route & player arrow read clearly even on corner phone)
@@ -139,23 +139,19 @@ export class PhoneMapRenderer {
       let px = (rx0 + rx1) * 0.5;
       let py = (ry0 + ry1) * 0.5;
       let maxLabelW = Math.max(22, boxW - 10);
-      let fontSize = isEntry ? 11 : boxW < 64 ? 11 : 13;
+      let fontSize = isEntry ? 9.5 : boxW < 58 ? 9.5 : 10.5;
       if (isEntry) {
-        py = ry1 - 12;
+        py = ry1 + 11;
       } else if (isDest) {
-        // Nudge label away from the doorway pin so both read cleanly with clear padding
-        if (r.door.nx > 0.5) {
-          px = rx0 + boxW * 0.31;
-          maxLabelW = Math.max(20, boxW * 0.54);
-          fontSize = 11;
-        } else if (r.door.nx < -0.5) {
-          px = rx1 - boxW * 0.31;
-          maxLabelW = Math.max(20, boxW * 0.54);
-          fontSize = 11;
+        // Place label cleanly away from the doorway pin so neither clips the wall nor pin
+        if (r.door.nx > 0.5 || r.door.nx < -0.5) {
+          py = ry0 + 13;
+          maxLabelW = Math.max(24, boxW - 8);
+          fontSize = 9.5;
         } else if (r.door.nz > 0.5) {
-          py = ry0 + boxH * 0.32;
+          py = ry0 + boxH * 0.30;
         } else if (r.door.nz < -0.5) {
-          py = ry1 - boxH * 0.32;
+          py = ry1 - boxH * 0.30;
         }
       }
       const label = isEntry ? "Entry" : r.shortLabel;
@@ -164,33 +160,27 @@ export class PhoneMapRenderer {
       ctx.fillText(label, px, py, maxLabelW);
     }
 
-    // Subtle landmark ticks along walls (matching real 3D paintings & water stations in corridors)
-    const mapPaintings: Array<[number, number, number, number]> = [
-      [-1.86, 17.5, 4, 14],    // foyer painting
-      [0.0, -13.86, 16, 4],    // north spine hero painting
-      [-17.86, 0.0, 4, 16],    // west end of central corridor
-      [17.86, 0.0, 4, 16],     // east end of central corridor
-      [-5.4, -1.86, 12, 4],    // central hub NW
-      [5.4, 1.86, 12, 4],      // central hub SE
-      [-14.14, -4.2, 4, 12],   // opposite Radiology
-      [14.14, 5.5, 4, 12],     // opposite Billing
-      [-5.5, -10.14, 12, 4],   // north corridor west
-      [5.5, 10.14, 12, 4],     // south corridor east
-    ];
-    ctx.fillStyle = "#80AAFF";
-    for (const [lx, lz, lw, lh] of mapPaintings) {
-      const [px, py] = toPx(lx, lz);
-      ctx.fillRect(px - lw / 2, py - lh / 2, lw, lh);
-    }
+    // Subtle landmark ticks along walls (synced 1:1 with real 3D paintings & water stations from hospital.json)
+    const lm = this.layout.landmarks;
+    if (lm) {
+      ctx.fillStyle = "#80AAFF";
+      for (const p of lm.paintings) {
+        const [px, py] = toPx(p.x, p.z);
+        const horiz = Math.abs(Math.cos(p.rotY)) > 0.7;
+        const lw = horiz ? 10 : 3.5;
+        const lh = horiz ? 3.5 : 10;
+        ctx.fillRect(px - lw / 2, py - lh / 2, lw, lh);
+      }
 
-    // Water cooler markers (crisp small squares in Brand Blue)
-    for (const [wx, wz] of [[-11.2, 1.66], [11.2, 1.66]]) {
-      const [px, py] = toPx(wx, wz);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.strokeStyle = "#1854C8";
-      ctx.lineWidth = 2;
-      ctx.fillRect(px - 4.5, py - 4.5, 9, 9);
-      ctx.strokeRect(px - 4.5, py - 4.5, 9, 9);
+      // Water cooler markers (crisp small squares in Brand Blue)
+      for (const wc of lm.waterCoolers) {
+        const [px, py] = toPx(wc.x, wc.z);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.strokeStyle = "#1854C8";
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(px - 3.5, py - 3.5, 7, 7);
+        ctx.strokeRect(px - 3.5, py - 3.5, 7, 7);
+      }
     }
 
     // QR banner markers (matching every real 3D QR kiosk/banner on this floor)
@@ -199,11 +189,11 @@ export class PhoneMapRenderer {
       const [kx, ky] = toPx(k.x, k.z);
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#0A0A0A";
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(kx - 5, ky - 5, 10, 10);
-      ctx.strokeRect(kx - 5, ky - 5, 10, 10);
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(kx - 4, ky - 4, 8, 8);
+      ctx.strokeRect(kx - 4, ky - 4, 8, 8);
       ctx.fillStyle = "#1854C8";
-      ctx.fillRect(kx - 2, ky - 2, 4, 4);
+      ctx.fillRect(kx - 1.5, ky - 1.5, 3, 3);
     }
 
     // Fixed A* route line from QR start point -> destination (never moves; no live player pointer)
@@ -225,15 +215,15 @@ export class PhoneMapRenderer {
       ctx.lineWidth = 4.5;
       ctx.stroke();
 
-      // Fixed Start marker (Main Entrance QR origin)
+      // Fixed Start marker (scanned QR / chosen origin)
       const [sx, sz] = route.points[0];
       const [spx, spy] = toPx(sx, sz);
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
-      ctx.arc(spx, spy, 9, 0, Math.PI * 2);
+      ctx.arc(spx, spy, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "#0A0A0A";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
 
       // Fixed Destination pin
@@ -241,11 +231,11 @@ export class PhoneMapRenderer {
       const [dpx, dpy] = toPx(dx, dz);
       ctx.fillStyle = "#0A0A0A";
       ctx.beginPath();
-      ctx.arc(dpx, dpy, 11, 0, Math.PI * 2);
+      ctx.arc(dpx, dpy, 8.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
-      ctx.arc(dpx, dpy, 4.5, 0, Math.PI * 2);
+      ctx.arc(dpx, dpy, 3.4, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // Even before choosing a destination, clearly mark the QR / chosen Start point

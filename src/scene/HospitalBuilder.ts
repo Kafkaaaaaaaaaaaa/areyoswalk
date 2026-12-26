@@ -63,48 +63,35 @@ export class HospitalBuilder {
     slab.position.set(cx, 0, cz);
     this.group.add(slab);
 
-    // 3. Non-overlapping corridor floor strips (zero coplanar z-fighting on mobile GPUs!)
+    // 3. Corridor floor strips derived dynamically from layout.corridors (staggered slightly to prevent z-fighting)
     const corrMat = new THREE.MeshLambertMaterial({ color: 0xe9edf3 });
-    const horizCorrs = [
-      { x0: -18, z0: -14, x1: 18, z1: -10 },
-      { x0: -18, z0: -2, x1: 18, z1: 2 },
-      { x0: -18, z0: 10, x1: 18, z1: 14 },
-    ];
-    const vertCorrSegs = [
-      // West vertical connectors
-      { x0: -18, z0: -10, x1: -14, z1: -2 },
-      { x0: -18, z0: 2, x1: -14, z1: 10 },
-      // Center vertical connectors + foyer
-      { x0: -2, z0: -10, x1: 2, z1: -2 },
-      { x0: -2, z0: 2, x1: 2, z1: 10 },
-      { x0: -2, z0: 14, x1: 2, z1: 21.8 },
-      // East vertical connectors
-      { x0: 14, z0: -10, x1: 18, z1: -2 },
-      { x0: 14, z0: 2, x1: 18, z1: 10 },
-    ];
-    for (const c of [...horizCorrs, ...vertCorrSegs]) {
-      const cw = c.x1 - c.x0;
-      const cd = c.z1 - c.z0;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), corrMat);
+    const horizCorrs = layout.corridors.filter((c) => c.x1 - c.x0 > c.z1 - c.z0);
+    const vertCorrs = layout.corridors.filter((c) => c.x1 - c.x0 <= c.z1 - c.z0);
+    for (const c of horizCorrs) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.z1 - c.z0), corrMat);
       m.rotation.x = -Math.PI / 2;
       m.position.set((c.x0 + c.x1) * 0.5, 0.008, (c.z0 + c.z1) * 0.5);
       this.group.add(m);
     }
+    for (const c of vertCorrs) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.z1 - c.z0), corrMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((c.x0 + c.x1) * 0.5, 0.006, (c.z0 + c.z1) * 0.5);
+      this.group.add(m);
+    }
 
-    // Center corridor subtle hairline guiding stripe (staggered Y prevents junction z-fighting)
+    // Center corridor subtle hairline guiding stripe (derived directly from layout.corridors!)
     const stripeMat = new THREE.MeshBasicMaterial({ color: 0xdce2ec });
-    for (const z of [-12, 0, 12]) {
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(34, 0.08), stripeMat);
+    for (const c of horizCorrs) {
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(1, c.x1 - c.x0 - 2), 0.08), stripeMat);
       s.rotation.x = -Math.PI / 2;
-      s.position.set(0, 0.012, z);
+      s.position.set((c.x0 + c.x1) * 0.5, 0.012, (c.z0 + c.z1) * 0.5);
       this.group.add(s);
     }
-    for (const x of [-16, 0, 16]) {
-      const len = x === 0 ? 34 : 26;
-      const czLine = x === 0 ? 4 : 0;
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(0.08, len), stripeMat);
+    for (const c of vertCorrs) {
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(0.08, Math.max(1, c.z1 - c.z0 - 2)), stripeMat);
       s.rotation.x = -Math.PI / 2;
-      s.position.set(x, 0.014, czLine);
+      s.position.set((c.x0 + c.x1) * 0.5, 0.014, (c.z0 + c.z1) * 0.5);
       this.group.add(s);
     }
 
@@ -154,42 +141,52 @@ export class HospitalBuilder {
       }
     }
 
-    // Crisp subtle corridor pilasters along horizontal walls (adds rhythm without blocking foyer QR stand)
+    // Subtle architectural corridor pilasters along horizontal walls (auto-skip doors & wall fixtures!)
     const pilasterMat = new THREE.MeshLambertMaterial({ color: 0xe2e6ee });
-    const pilasterCoords: Array<[number, number]> = [
-      [-12, -10.14], [-4, -10.14], [4, -10.14], [12, -10.14],
-      [-12, -1.86], [-4, -1.86], [4, -1.86], [12, -1.86],
-      [-12, 1.86], [-4, 1.86], [4, 1.86], [12, 1.86],
-      [-12, 10.14], [-4, 10.14], [4, 10.14], [12, 10.14],
-    ];
-    for (const [px, pz] of pilasterCoords) {
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, layout.meta.wallHeight - 0.1, 0.06), pilasterMat);
-      pil.position.set(px, (layout.meta.wallHeight - 0.1) * 0.5, pz);
-      this.group.add(pil);
+    const wallFixtures: Array<{ x: number; z: number; r: number }> = [];
+    for (const r of layout.rooms) wallFixtures.push({ x: r.door.x, z: r.door.z, r: r.door.width * 0.5 + 0.9 });
+    for (const k of layout.qrKiosks ?? []) {
+      if (k.mounted === "wall") wallFixtures.push({ x: k.x, z: k.z, r: 0.9 });
+    }
+    for (const p of layout.landmarks?.paintings ?? []) wallFixtures.push({ x: p.x, z: p.z, r: p.w * 0.5 + 0.4 });
+    for (const cl of layout.landmarks?.clocks ?? []) wallFixtures.push({ x: cl.x, z: cl.z, r: 0.6 });
+    const pilGeo = new THREE.BoxGeometry(0.16, layout.meta.wallHeight - 0.1, 0.06);
+    for (const pz of [-25.86, -22.14, -9.86, -6.14, 6.14, 9.86, 22.14, 25.86]) {
+      for (const px of [-28, -20, -12, -4, 4, 12, 20, 28]) {
+        if (wallFixtures.some((f) => Math.hypot(f.x - px, f.z - pz) < f.r)) continue;
+        const pil = new THREE.Mesh(pilGeo, pilasterMat);
+        pil.position.set(px, (layout.meta.wallHeight - 0.1) * 0.5, pz);
+        this.group.add(pil);
+      }
     }
 
-    // Sleek glass main entrance doors behind spawn point (gives authentic clinic framing!)
+    // Sleek glass main entrance doors behind spawn point (driven from layout.landmarks!)
+    const gd = layout.landmarks?.glassDoors ?? { x: 0, z: layout.meta.bounds.z1 - 0.18, width: 4.6 };
     const glassMat = new THREE.MeshBasicMaterial({ color: 0xdce7ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
     const frameMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
-    const entGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.22), glassMat);
-    entGlass.position.set(0, 1.11, 21.82);
+    const entGlass = new THREE.Mesh(new THREE.PlaneGeometry(gd.width, 2.22), glassMat);
+    entGlass.position.set(gd.x, 1.11, gd.z);
     const entMullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.22, 0.08), frameMat);
-    entMullion.position.set(0, 1.11, 21.82);
-    const entBarL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.12), new THREE.MeshLambertMaterial({ color: 0x4a4a4a }));
-    entBarL.position.set(-0.22, 1.05, 21.76);
+    entMullion.position.set(gd.x, 1.11, gd.z);
+    const entBarMat = new THREE.MeshLambertMaterial({ color: 0x4a4a4a });
+    const entBarL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.12), entBarMat);
+    entBarL.position.set(gd.x - 0.22, 1.05, gd.z - 0.06);
     const entBarR = entBarL.clone();
-    entBarR.position.x = 0.22;
+    entBarR.position.x = gd.x + 0.22;
     this.group.add(entGlass, entMullion, entBarL, entBarR);
 
-    // 6. Readable door signs above every room doorway (sharp CanvasTexture, brand blue bar)
+    // 6. Readable door signs above every room doorway (shared materials for low overhead)
+    const jambMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
+    const dispPlateMat = new THREE.MeshLambertMaterial({ color: 0xcbd2dd });
+    const dispBodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const dispCapMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
     for (const r of layout.rooms) {
       const signGroup = this.createDoorSign(r.sign.text, r.category === "entrance");
       signGroup.position.set(r.sign.x, r.sign.y, r.sign.z);
       signGroup.rotation.y = r.sign.rotY;
       this.group.add(signGroup);
 
-      // Crisp light brushed-aluminum door frame posts + flush top transom bar (no lintel z-fighting)
-      const jambMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
+      // Crisp light brushed-aluminum door frame posts + flush top transom bar
       const jGeo = new THREE.BoxGeometry(0.08, 2.25, 0.34);
       const j1 = new THREE.Mesh(jGeo, jambMat);
       const j2 = new THREE.Mesh(jGeo, jambMat);
@@ -209,13 +206,13 @@ export class HospitalBuilder {
       }
       this.group.add(j1, j2, topBar);
 
-      // Tiny wall-mounted hand-sanitizer dispenser with flush mounting backplate beside each room doorway
+      // Wall-mounted hand-sanitizer dispenser with flush mounting backplate beside each room doorway
       if (r.category !== "entrance") {
         const disp = new THREE.Group();
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.27, 0.025), new THREE.MeshLambertMaterial({ color: 0xcbd2dd }));
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.27, 0.025), dispPlateMat);
         plate.position.z = -0.032;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.21, 0.075), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.048, 0.08), new THREE.MeshLambertMaterial({ color: 0x1854c8 }));
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.21, 0.075), dispBodyMat);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.048, 0.08), dispCapMat);
         cap.position.y = 0.095;
         disp.add(plate, body, cap);
         const sideShift = r.door.width * 0.5 + 0.34;
@@ -233,11 +230,11 @@ export class HospitalBuilder {
     // 7. Minimal low-poly furniture props (counters, benches, desks, lifts, plants — strictly grey/white/blue)
     this.buildProps(layout);
 
-    // 8. Entrance QR Poster + wall-mounted QR kiosks across every wing & lift lobby
+    // 8. Entrance QR Pedestal + wall-mounted QR banners across every corridor wing
     this.buildQrKiosks(layout);
 
-    // 9. Distinctive corridor landmarks (paintings vary per floor so each level has its own feel!)
-    this.buildLandmarks(layout.meta.floorIndex ?? 0);
+    // 9. Distinctive corridor landmarks loaded directly from hospital.json
+    this.buildLandmarks(layout);
   }
 
   private createArtworkTexture(style: number): THREE.CanvasTexture {
@@ -332,49 +329,38 @@ export class HospitalBuilder {
     return tex;
   }
 
-  private buildLandmarks(floorIndex = 0): void {
+  private buildLandmarks(layout: FloorLayout): void {
+    const lm = layout.landmarks;
+    if (!lm) return;
+
     const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
     const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
     const lineMat = new THREE.MeshLambertMaterial({ color: 0xe2e6ee });
     const blueMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
     const waterBottleMat = new THREE.MeshBasicMaterial({ color: 0xdce7ff, transparent: true, opacity: 0.78 });
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false });
 
-    // 1. Framed minimalist gallery paintings positioned flush on corridor walls (matches PhoneMapRenderer!)
-    const paintings: Array<{ x: number; z: number; rotY: number; w: number; h: number; style: number }> = [
-      { x: -1.86, z: 17.5, rotY: Math.PI / 2, w: 1.8, h: 1.26, style: 1 },   // Entrance foyer ("Three Arches")
-      { x: 0.0, z: -13.86, rotY: 0, w: 2.6, h: 1.65, style: 0 },             // North spine hero ("Horizon Blue")
-      { x: -17.86, z: 0.0, rotY: Math.PI / 2, w: 2.3, h: 1.5, style: 2 },    // West end central ("Concentric Rings")
-      { x: 17.86, z: 0.0, rotY: -Math.PI / 2, w: 2.3, h: 1.5, style: 3 },    // East end central ("Grid Study")
-      { x: -5.4, z: -1.86, rotY: 0, w: 1.65, h: 1.18, style: 4 },            // Central Hub NW ("Quiet Waves")
-      { x: 5.4, z: 1.86, rotY: Math.PI, w: 1.65, h: 1.18, style: 5 },        // Central Hub SE ("Diagonal Steps")
-      { x: -14.14, z: -4.2, rotY: -Math.PI / 2, w: 1.8, h: 1.25, style: 2 }, // Opposite Radiology
-      { x: 14.14, z: 5.5, rotY: Math.PI / 2, w: 1.8, h: 1.25, style: 3 },    // Opposite Billing
-      { x: -5.5, z: -10.14, rotY: Math.PI, w: 1.65, h: 1.18, style: 0 },     // North corridor west
-      { x: 5.5, z: 10.14, rotY: 0, w: 1.65, h: 1.18, style: 4 },             // South corridor east
-    ];
+    // Cache the 6 procedural gallery textures instead of recreating per painting
+    const artTextures = [0, 1, 2, 3, 4, 5].map((s) => this.createArtworkTexture(s));
 
-    for (const art of paintings) {
+    // 1. Framed minimalist gallery paintings (matches PhoneMapRenderer 1:1!)
+    for (const art of lm.paintings) {
       const g = new THREE.Group();
       g.position.set(art.x, 1.52, art.z);
       g.rotation.y = art.rotY;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(art.w + 0.1, art.h + 0.1, 0.055), frameMat);
       const canvas = new THREE.Mesh(
         new THREE.PlaneGeometry(art.w, art.h),
-        new THREE.MeshBasicMaterial({ map: this.createArtworkTexture((art.style + floorIndex * 2) % 6) })
+        new THREE.MeshBasicMaterial({ map: artTextures[art.style % artTextures.length] })
       );
       canvas.position.z = 0.03;
       g.add(frame, canvas);
       this.group.add(g);
     }
 
-    // 2. Minimalist analog wall clocks at entrance & central intersections
-    const clockSpots: Array<{ x: number; z: number; rotY: number }> = [
-      { x: 1.86, z: 19.6, rotY: -Math.PI / 2 },  // Main Entrance East wall
-      { x: 5.4, z: -1.86, rotY: 0 },             // Central Hub NE wall
-      { x: 5.5, z: -10.14, rotY: Math.PI },      // North Junction SE wall
-    ];
-    for (const cl of clockSpots) {
+    // 2. Minimalist analog wall clocks at entrance & intersections
+    for (const cl of lm.clocks) {
       const g = new THREE.Group();
       g.position.set(cl.x, 2.15, cl.z);
       g.rotation.y = cl.rotY;
@@ -392,15 +378,12 @@ export class HospitalBuilder {
       this.group.add(g);
     }
 
-    // 3. Sleek water dispenser stations tucked cleanly against corridor walls
-    for (const [wx, wz, rotY] of [[-11.2, 1.66, Math.PI], [11.2, 1.66, Math.PI]] as const) {
+    // 3. Water dispenser stations tucked cleanly against corridor walls
+    for (const wc of lm.waterCoolers) {
       const g = new THREE.Group();
-      g.position.set(wx, 0, wz);
-      g.rotation.y = rotY;
-      const sh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.32, 14),
-        new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
-      );
+      g.position.set(wc.x, 0, wc.z);
+      g.rotation.y = wc.rotY;
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.32, 14), shadowMat);
       sh.rotation.x = -Math.PI / 2;
       sh.position.y = 0.02;
       const cab = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.96, 0.34), whiteMat);
@@ -417,39 +400,11 @@ export class HospitalBuilder {
       this.group.add(g);
     }
 
-    // 4. Sculptural twin monochrome floor planters at Central Hub & North Junction outer corners
-    const planterSpots: Array<[number, number]> = [
-      [-1.55, -13.45], [1.55, -13.45],
-      [-11.8, -10.55], [11.8, -10.55],
-      [-11.8, 10.55], [11.8, 10.55],
-    ];
-    for (const [px, pz] of planterSpots) {
+    // 4. Slim corridor waiting benches tucked flush against spine walls
+    for (const b of lm.corridorBenches) {
       const g = new THREE.Group();
-      g.position.set(px, 0, pz);
-      const sh = new THREE.Mesh(
-        new THREE.CircleGeometry(0.36, 14),
-        new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.08, depthWrite: false })
-      );
-      sh.rotation.x = -Math.PI / 2;
-      sh.position.y = 0.02;
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.48, 10), lineMat);
-      pot.position.y = 0.24;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.56, 6), slateMat);
-      stem.position.y = 0.72;
-      const crown = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.28, 0),
-        new THREE.MeshLambertMaterial({ color: 0xcbd2dd })
-      );
-      crown.position.y = 1.12;
-      g.add(sh, pot, stem, crown);
-      this.group.add(g);
-    }
-
-    // 5. Sleek slim corridor waiting benches tucked flush against outer walls
-    for (const [bx, bz, rotY] of [[-17.55, -3.6, Math.PI / 2], [17.55, -3.6, -Math.PI / 2]] as const) {
-      const g = new THREE.Group();
-      g.position.set(bx, 0, bz);
-      g.rotation.y = rotY;
+      g.position.set(b.x, 0, b.z);
+      g.rotation.y = b.rotY;
       const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.48), lineMat);
       seat.position.y = 0.44;
       const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.42), slateMat);
@@ -616,10 +571,10 @@ export class HospitalBuilder {
       this.group.add(g);
     }
 
-    // Minimalist round cafe tables inside Cafeteria for lived-in balance
-    for (const [tx, tz] of [[5.2, 5.2], [10.6, 5.2]]) {
+    // Minimalist round cafe tables inside Cafeteria (driven from layout.landmarks!)
+    for (const tbl of layout.landmarks?.cafeTables ?? []) {
       const t = new THREE.Group();
-      t.position.set(tx, 0, tz);
+      t.position.set(tbl.x, 0, tbl.z);
       const top = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 16), whiteMat);
       top.position.y = 0.74;
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), slateMat);
