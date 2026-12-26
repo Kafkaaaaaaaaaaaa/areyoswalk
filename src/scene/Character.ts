@@ -18,6 +18,15 @@ import * as THREE from "three";
  *   #1854C8 lanyard badge & shoes, #0A0A0A smartphone body.
  * Local forward = +Z.
  */
+export interface CharacterStyle {
+  jacketColor?: number;
+  trouserColor?: number;
+  hairColor?: number;
+  accentColor?: number;
+  hasBackpack?: boolean;
+  hasPhone?: boolean;
+}
+
 export class Character {
   public readonly root = new THREE.Group();
   public readonly hips = new THREE.Bone();
@@ -43,31 +52,41 @@ export class Character {
   public readonly footR = new THREE.Bone();
 
   public readonly phoneGroup = new THREE.Group();
-  public readonly phoneScreenMesh: THREE.Mesh;
+  public readonly phoneScreenMesh: THREE.Mesh | null = null;
 
   private walkPhase = 0;
   private speedBlend = 0; // 0 = idle, 1 = walking
   private idleTime = 0;
   private lookAtPhoneWeight = 1.0; // smoothly raised when holding phone
+  private currentGlance = 0;
   private tmpPhonePos = new THREE.Vector3();
 
-  constructor(phoneTexture: THREE.CanvasTexture) {
-    const jacketMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const trouserMat = new THREE.MeshLambertMaterial({ color: 0x4a4a4a });
+  constructor(phoneTexture: THREE.CanvasTexture | null, style: CharacterStyle = {}) {
+    const jacketMat = new THREE.MeshLambertMaterial({ color: style.jacketColor ?? 0xffffff });
+    const trouserMat = new THREE.MeshLambertMaterial({ color: style.trouserColor ?? 0x4a4a4a });
     const skinMat = new THREE.MeshLambertMaterial({ color: 0xd6dbe4 });
-    const hairMat = new THREE.MeshLambertMaterial({ color: 0x262626 });
-    const brandMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
+    const hairMat = new THREE.MeshLambertMaterial({ color: style.hairColor ?? 0x262626 });
+    const brandMat = new THREE.MeshLambertMaterial({ color: style.accentColor ?? 0x1854c8 });
     const shoeMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
     const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
+    const hasBackpack = style.hasBackpack ?? true;
+    const hasPhone = (style.hasPhone ?? true) && phoneTexture !== null;
+    this.lookAtPhoneWeight = hasPhone ? 1.0 : 0.0;
 
-    // Subtle grounded contact shadow disc underneath character
-    const shadowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 20),
-      new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.14, depthWrite: false })
+    // Two-layer flat contact shadow underneath character (soft look, zero z-fighting, zero gradients)
+    const shadowOuter = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 20),
+      new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
     );
-    shadowDisc.rotation.x = -Math.PI / 2;
-    shadowDisc.position.y = 0.02;
-    this.root.add(shadowDisc);
+    shadowOuter.rotation.x = -Math.PI / 2;
+    shadowOuter.position.y = 0.022;
+    const shadowInner = new THREE.Mesh(
+      new THREE.CircleGeometry(0.28, 20),
+      new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.12, depthWrite: false })
+    );
+    shadowInner.rotation.x = -Math.PI / 2;
+    shadowInner.position.y = 0.024;
+    this.root.add(shadowOuter, shadowInner);
 
     // Bone hierarchy setup (humanoid ~1.72 m tall)
     this.hips.position.set(0, 0.92, 0);
@@ -135,13 +154,15 @@ export class Character {
     backBadge.position.set(0, 0.11, -0.12);
     this.chest.add(backBadge);
 
-    // Backpack (crisp light-grey detail that reads super nicely from 3rd-person follow!)
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.12), slateMat);
-    pack.position.set(0, 0.04, -0.17);
-    this.chest.add(pack);
-    const packTab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.02), brandMat);
-    packTab.position.set(0, 0.14, -0.235);
-    this.chest.add(packTab);
+    // Backpack (crisp light-grey detail that reads cleanly from 3rd-person follow on player)
+    if (hasBackpack) {
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.12), slateMat);
+      pack.position.set(0, 0.04, -0.17);
+      this.chest.add(pack);
+      const packTab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.02), brandMat);
+      packTab.position.set(0, 0.14, -0.235);
+      this.chest.add(packTab);
+    }
 
     // Head + clean hair cap
     const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 8), skinMat);
@@ -198,33 +219,36 @@ export class Character {
     addLeg(this.thighL, this.shinL, this.footL);
     addLeg(this.thighR, this.shinR, this.footR);
 
-    // Smartphone attached directly to rightHand bone — oversized slightly so the live map reads clearly!
-    const phoneBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.17, 0.02, 0.30),
-      new THREE.MeshLambertMaterial({ color: 0x0a0a0a })
-    );
-    this.phoneScreenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.152, 0.278),
-      new THREE.MeshBasicMaterial({ map: phoneTexture })
-    );
-    // Screen faces UP (+Y) toward walker's eyes and slightly back toward shoulder camera
-    this.phoneScreenMesh.rotation.x = -Math.PI / 2;
-    this.phoneScreenMesh.position.y = 0.0115;
+    // Smartphone attached directly to rightHand bone (only for hero walker / phone carriers)
+    if (hasPhone && phoneTexture) {
+      const phoneBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.17, 0.02, 0.30),
+        new THREE.MeshLambertMaterial({ color: 0x0a0a0a })
+      );
+      this.phoneScreenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.152, 0.278),
+        new THREE.MeshBasicMaterial({ map: phoneTexture })
+      );
+      // Screen faces UP (+Y) toward walker's eyes and slightly back toward shoulder camera
+      this.phoneScreenMesh.rotation.x = -Math.PI / 2;
+      this.phoneScreenMesh.position.y = 0.0115;
 
-    this.phoneGroup.add(phoneBody, this.phoneScreenMesh);
-    // Position on palm of rightHand bone slightly out to the right so phone is unobstructed over the right shoulder
-    this.phoneGroup.position.set(-0.04, -0.04, 0.15);
-    this.phoneGroup.rotation.set(0.55, Math.PI, 0.0); // angled cleanly toward walker & over-the-shoulder camera
-    this.handR.add(this.phoneGroup);
+      this.phoneGroup.add(phoneBody, this.phoneScreenMesh);
+      // Position on palm of rightHand bone slightly out to the right so phone is unobstructed over the right shoulder
+      this.phoneGroup.position.set(-0.04, -0.04, 0.15);
+      this.phoneGroup.rotation.set(0.55, Math.PI, 0.0); // angled cleanly toward walker & over-the-shoulder camera
+      this.handR.add(this.phoneGroup);
+    }
 
-    // Start in clean idle + phone-reading pose immediately
+    // Start in clean idle pose immediately
     this.update(0, 0);
   }
 
   getPhoneWorldPosition(out?: THREE.Vector3): THREE.Vector3 {
     const target = out ?? this.tmpPhonePos;
     this.root.updateMatrixWorld(true);
-    return this.phoneScreenMesh.getWorldPosition(target);
+    if (this.phoneScreenMesh) return this.phoneScreenMesh.getWorldPosition(target);
+    return this.handR.getWorldPosition(target);
   }
 
   setPhonePoseWeight(w: number): void {
@@ -235,10 +259,11 @@ export class Character {
    * Advances idle / walk skeletal cycle, then applies additive phone-holding
    * arm-raise + head-tilt layer cleanly on top every frame.
    */
-  update(dt: number, moveSpeed: number): void {
+  update(dt: number, moveSpeed: number, turnGlance = 0): void {
     this.idleTime += dt;
     const targetBlend = Math.min(1, moveSpeed / 2.2);
     this.speedBlend += (targetBlend - this.speedBlend) * (1 - Math.exp(-dt * 10));
+    this.currentGlance += (turnGlance - this.currentGlance) * (1 - Math.exp(-dt * 5));
 
     if (this.speedBlend > 0.01) {
       this.walkPhase += dt * (4.2 + moveSpeed * 1.45);
@@ -295,9 +320,9 @@ export class Character {
       THREE.MathUtils.lerp(0, 0.1, pw)
     );
 
-    // Tilt head & neck gently downward toward the smartphone
+    // Tilt head & neck gently downward toward the smartphone, with subtle glance toward upcoming turns
     this.neck.rotation.x = THREE.MathUtils.lerp(0, 0.14, pw);
     this.head.rotation.x = THREE.MathUtils.lerp(0, 0.25 + breath * 0.015, pw);
-    this.head.rotation.y = THREE.MathUtils.lerp(0, -0.18, pw);
+    this.head.rotation.y = THREE.MathUtils.lerp(0, -0.18, pw) + this.currentGlance * 0.24;
   }
 }

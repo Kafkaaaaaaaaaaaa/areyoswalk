@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import type { FloorLayout } from "../types";
 
+export interface LiftDoorRig {
+  left: THREE.Mesh;
+  right: THREE.Mesh;
+  light: THREE.Mesh;
+  phase: number;
+}
+
 /**
  * Generates clean, low-poly hospital geometry directly from hospital.json.
  * Palette strictly follows areyos brand: #FFFFFF, #E8E8E8, #9A9A9A, #4A4A4A, #0A0A0A, #1854C8, #80AAFF.
@@ -8,6 +15,8 @@ import type { FloorLayout } from "../types";
 export class HospitalBuilder {
   public readonly group = new THREE.Group();
   public qrPosterMesh: THREE.Mesh | null = null;
+  public qrPulseRing: THREE.Mesh | null = null;
+  public liftDoors: LiftDoorRig[] = [];
 
   build(layout: FloorLayout): void {
     const { x0, z0, x1, z1 } = layout.meta.bounds;
@@ -31,9 +40,26 @@ export class HospitalBuilder {
     slab.position.set(cx, 0, cz);
     this.group.add(slab);
 
-    // 3. Subtle corridor floor strips (slightly cooler light grey for crisp architectural contrast)
+    // 3. Non-overlapping corridor floor strips (zero coplanar z-fighting on mobile GPUs!)
     const corrMat = new THREE.MeshLambertMaterial({ color: 0xe9edf3 });
-    for (const c of layout.corridors) {
+    const horizCorrs = [
+      { x0: -18, z0: -14, x1: 18, z1: -10 },
+      { x0: -18, z0: -2, x1: 18, z1: 2 },
+      { x0: -18, z0: 10, x1: 18, z1: 14 },
+    ];
+    const vertCorrSegs = [
+      // West vertical connectors
+      { x0: -18, z0: -10, x1: -14, z1: -2 },
+      { x0: -18, z0: 2, x1: -14, z1: 10 },
+      // Center vertical connectors + foyer
+      { x0: -2, z0: -10, x1: 2, z1: -2 },
+      { x0: -2, z0: 2, x1: 2, z1: 10 },
+      { x0: -2, z0: 14, x1: 2, z1: 21.8 },
+      // East vertical connectors
+      { x0: 14, z0: -10, x1: 18, z1: -2 },
+      { x0: 14, z0: 2, x1: 18, z1: 10 },
+    ];
+    for (const c of [...horizCorrs, ...vertCorrSegs]) {
       const cw = c.x1 - c.x0;
       const cd = c.z1 - c.z0;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), corrMat);
@@ -42,8 +68,8 @@ export class HospitalBuilder {
       this.group.add(m);
     }
 
-    // Center corridor subtle hairline guiding stripe (keeps corridors clean & similar-looking!)
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xe2e5ea });
+    // Center corridor subtle hairline guiding stripe (staggered Y prevents junction z-fighting)
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xdce2ec });
     for (const z of [-12, 0, 12]) {
       const s = new THREE.Mesh(new THREE.PlaneGeometry(34, 0.08), stripeMat);
       s.rotation.x = -Math.PI / 2;
@@ -55,7 +81,7 @@ export class HospitalBuilder {
       const czLine = x === 0 ? 4 : 0;
       const s = new THREE.Mesh(new THREE.PlaneGeometry(0.08, len), stripeMat);
       s.rotation.x = -Math.PI / 2;
-      s.position.set(x, 0.012, czLine);
+      s.position.set(x, 0.014, czLine);
       this.group.add(s);
     }
 
@@ -87,20 +113,50 @@ export class HospitalBuilder {
       mesh.position.set(w.x, yBottom + w.h * 0.5, w.z);
       this.group.add(mesh);
 
+      // Tiny axis-based Y offset prevents shimmering where perpendicular walls meet
+      const axisOff = w.w >= w.d ? 0.002 : 0.0;
+
       // Subtle architectural cap trim on top of walls
       if (yBottom + w.h >= layout.meta.wallHeight - 0.05) {
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.04, 0.06, w.d + 0.04), capMat);
-        cap.position.set(w.x, yBottom + w.h + 0.03, w.z);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.02, 0.055, w.d + 0.02), capMat);
+        cap.position.set(w.x, yBottom + w.h + 0.028 + axisOff, w.z);
         this.group.add(cap);
       }
 
       // Baseboard plinth along ground-level walls for crisp grounding
       if (yBottom < 0.05) {
-        const plinth = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.04, 0.14, w.d + 0.04), baseMat);
-        plinth.position.set(w.x, 0.07, w.z);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.025, 0.14, w.d + 0.025), baseMat);
+        plinth.position.set(w.x, 0.07 + axisOff * 0.5, w.z);
         this.group.add(plinth);
       }
     }
+
+    // Crisp subtle corridor pilasters along horizontal walls (adds rhythm without blocking foyer QR stand)
+    const pilasterMat = new THREE.MeshLambertMaterial({ color: 0xe2e6ee });
+    const pilasterCoords: Array<[number, number]> = [
+      [-12, -10.14], [-4, -10.14], [4, -10.14], [12, -10.14],
+      [-12, -1.86], [-4, -1.86], [4, -1.86], [12, -1.86],
+      [-12, 1.86], [-4, 1.86], [4, 1.86], [12, 1.86],
+      [-12, 10.14], [-4, 10.14], [4, 10.14], [12, 10.14],
+    ];
+    for (const [px, pz] of pilasterCoords) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, layout.meta.wallHeight - 0.1, 0.06), pilasterMat);
+      pil.position.set(px, (layout.meta.wallHeight - 0.1) * 0.5, pz);
+      this.group.add(pil);
+    }
+
+    // Sleek glass main entrance doors behind spawn point (gives authentic clinic framing!)
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0xdce7ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
+    const entGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.22), glassMat);
+    entGlass.position.set(0, 1.11, 21.82);
+    const entMullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.22, 0.08), frameMat);
+    entMullion.position.set(0, 1.11, 21.82);
+    const entBarL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.12), new THREE.MeshLambertMaterial({ color: 0x4a4a4a }));
+    entBarL.position.set(-0.22, 1.05, 21.76);
+    const entBarR = entBarL.clone();
+    entBarR.position.x = 0.22;
+    this.group.add(entGlass, entMullion, entBarL, entBarR);
 
     // 6. Readable door signs above every room doorway (sharp CanvasTexture, brand blue bar)
     for (const r of layout.rooms) {
@@ -109,7 +165,7 @@ export class HospitalBuilder {
       signGroup.rotation.y = r.sign.rotY;
       this.group.add(signGroup);
 
-      // Crisp light brushed-aluminum door frame posts + top transom bar
+      // Crisp light brushed-aluminum door frame posts + flush top transom bar (no lintel z-fighting)
       const jambMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
       const jGeo = new THREE.BoxGeometry(0.08, 2.25, 0.34);
       const j1 = new THREE.Mesh(jGeo, jambMat);
@@ -119,16 +175,36 @@ export class HospitalBuilder {
       if (Math.abs(r.door.nz) > 0.5) {
         j1.position.set(r.door.x - off, 1.125, r.door.z);
         j2.position.set(r.door.x + off, 1.125, r.door.z);
-        topBar.position.set(r.door.x, 2.25, r.door.z);
+        topBar.position.set(r.door.x, 2.21, r.door.z);
       } else {
         j1.rotation.y = Math.PI / 2;
         j2.rotation.y = Math.PI / 2;
         topBar.rotation.y = Math.PI / 2;
         j1.position.set(r.door.x, 1.125, r.door.z - off);
         j2.position.set(r.door.x, 1.125, r.door.z + off);
-        topBar.position.set(r.door.x, 2.25, r.door.z);
+        topBar.position.set(r.door.x, 2.21, r.door.z);
       }
       this.group.add(j1, j2, topBar);
+
+      // Tiny wall-mounted hand-sanitizer dispenser with flush mounting backplate beside each room doorway
+      if (r.category !== "entrance") {
+        const disp = new THREE.Group();
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.27, 0.025), new THREE.MeshLambertMaterial({ color: 0xcbd2dd }));
+        plate.position.z = -0.032;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.21, 0.075), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.048, 0.08), new THREE.MeshLambertMaterial({ color: 0x1854c8 }));
+        cap.position.y = 0.095;
+        disp.add(plate, body, cap);
+        const sideShift = r.door.width * 0.5 + 0.34;
+        if (Math.abs(r.door.nz) > 0.5) {
+          disp.position.set(r.door.x + sideShift, 1.24, r.door.z + r.door.nz * 0.18);
+          if (r.door.nz < 0) disp.rotation.y = Math.PI;
+        } else {
+          disp.rotation.y = r.door.nx > 0 ? Math.PI / 2 : -Math.PI / 2;
+          disp.position.set(r.door.x + r.door.nx * 0.18, 1.24, r.door.z + sideShift);
+        }
+        this.group.add(disp);
+      }
     }
 
     // 7. Minimal low-poly furniture props (counters, benches, desks, lifts, plants — strictly grey/white/blue)
@@ -217,7 +293,13 @@ export class HospitalBuilder {
         top.position.y = 0.99;
         const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d + 0.02), blueMat);
         strip.position.y = 0.8;
-        g.add(base, top, strip);
+        const sh = new THREE.Mesh(
+          new THREE.PlaneGeometry(w + 0.5, d + 0.5),
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+        );
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = 0.019;
+        g.add(sh, base, top, strip);
       } else if (p.kind === "bench") {
         const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.09, 0.65), lineMat);
         seat.position.y = 0.46;
@@ -225,7 +307,13 @@ export class HospitalBuilder {
         leg1.position.set(-0.9, 0.22, 0);
         const leg2 = leg1.clone();
         leg2.position.x = 0.9;
-        g.add(seat, leg1, leg2);
+        const sh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.45, 0.88),
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+        );
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = 0.019;
+        g.add(sh, seat, leg1, leg2);
       } else if (p.kind === "desk") {
         const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 1.0), whiteMat);
         top.position.y = 0.76;
@@ -235,29 +323,64 @@ export class HospitalBuilder {
         legR.position.x = 0.9;
         const screen = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.04), inkMat);
         screen.position.set(0, 1.06, -0.2);
-        g.add(top, legL, legR, screen);
+        const sh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.25, 1.2),
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+        );
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = 0.019;
+        g.add(sh, top, legL, legR, screen);
       } else if (p.kind === "liftDoor") {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.35, 0.16), slateMat);
-        frame.position.y = 1.175;
-        const panelL = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.15, 0.06), lineMat);
-        panelL.position.set(-0.48, 1.075, 0.08);
+        // Staggered Z layers prevent any z-fighting when doors slide open/closed
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.38, 0.08), slateMat);
+        frame.position.set(0, 1.19, 0.0);
+        const interior = new THREE.Mesh(new THREE.BoxGeometry(1.92, 2.15, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a1d22 }));
+        interior.position.set(0, 1.075, 0.052);
+        const panelL = new THREE.Mesh(new THREE.BoxGeometry(0.94, 2.15, 0.04), lineMat);
+        panelL.position.set(-0.48, 1.075, 0.085);
         const panelR = panelL.clone();
         panelR.position.x = 0.48;
-        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.05), blueMat);
-        badge.position.set(0, 2.26, 0.1);
-        g.add(frame, panelL, panelR, badge);
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.05), new THREE.MeshBasicMaterial({ color: 0x1854c8 }));
+        badge.position.set(0, 2.28, 0.095);
+        g.add(frame, interior, panelL, panelR, badge);
+        this.liftDoors.push({
+          left: panelL,
+          right: panelR,
+          light: badge,
+          phase: this.liftDoors.length * 0.48,
+        });
       } else if (p.kind === "plant") {
-        // Architectural monochrome planter (keeps palette 100% strictly brand-pure!)
+        // Architectural monochrome planter + subtle grounded contact shadow
+        const sh = new THREE.Mesh(
+          new THREE.CircleGeometry(0.38, 16),
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
+        );
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = 0.02;
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.46, 10), lineMat);
         pot.position.y = 0.23;
         const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 6), slateMat);
         stem.position.y = 0.65;
         const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
         crown.position.y = 1.08;
-        g.add(pot, stem, crown);
+        g.add(sh, pot, stem, crown);
       }
 
       this.group.add(g);
+    }
+
+    // Minimalist round cafe tables inside Cafeteria for lived-in balance
+    for (const [tx, tz] of [[5.2, 5.2], [10.6, 5.2]]) {
+      const t = new THREE.Group();
+      t.position.set(tx, 0, tz);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 16), whiteMat);
+      top.position.y = 0.74;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), slateMat);
+      stem.position.y = 0.36;
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.05, 12), lineMat);
+      foot.position.y = 0.025;
+      t.add(top, stem, foot);
+      this.group.add(t);
     }
   }
 
@@ -373,6 +496,31 @@ export class HospitalBuilder {
     );
     face.position.set(0, 1.48, 0.032);
     g.add(face);
+
+    // Subtle ground scan pulse ring inviting interaction during intro
+    const qrPulse = new THREE.Mesh(
+      new THREE.RingGeometry(0.56, 0.66, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x1854c8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+      })
+    );
+    qrPulse.rotation.x = -Math.PI / 2;
+    qrPulse.position.set(0, 0.03, 0.05);
+    g.add(qrPulse);
+    this.qrPulseRing = qrPulse;
+
+    // Grounded contact shadow under QR pedestal
+    const qrShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.54, 20),
+      new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
+    );
+    qrShadow.rotation.x = -Math.PI / 2;
+    qrShadow.position.set(0, 0.022, -0.02);
+    g.add(qrShadow);
 
     this.qrPosterMesh = face;
     this.group.add(g);

@@ -3,8 +3,8 @@
 A lightweight 3D web game showing how **areyos** works in a fictional single-floor hospital: scan an entrance QR poster, pick a destination, and walk the corridor route by following the live map on the phone in hand.
 
 - **Stack:** Vite + TypeScript + Three.js (static build, zero backend)
-- **Download budget:** `595 KB` raw `dist/` (~`192 KB` gzipped JS/CSS/HTML + font + SVG), well under 10 MB
-- **Scene footprint (headless Chrome check):** `118–298` draw calls, `2,434–5,248` triangles (depending on view)
+- **Download budget:** `589 KB` raw `dist/` (~`190 KB` gzipped JS/CSS/HTML + font + SVG), well under 10 MB
+- **Scene footprint (headless Chrome check):** `157–492` draw calls, `1,798–6,544` triangles (including ambient visitors, staff, seated guests, and animated lifts)
 - **Controls:** `WASD` / Arrow keys on desktop, on-screen virtual joystick on touch screens, `H` to hide UI for screen recording.
 
 ## Run Locally

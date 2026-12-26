@@ -188,9 +188,37 @@ export class PhoneMapRenderer {
       ctx.beginPath();
       ctx.arc(dpx, dpy, 4.5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Animated subtle traveling beacon along the phone-map route line (zero floor line!)
+      let totalLen = 0;
+      const segLens: number[] = [];
+      for (let i = 0; i < route.points.length - 1; i++) {
+        const l = Math.hypot(route.points[i + 1][0] - route.points[i][0], route.points[i + 1][1] - route.points[i][1]);
+        segLens.push(l);
+        totalLen += l;
+      }
+      if (totalLen > 0.5) {
+        let targetD = ((nowMs * 0.001 * 0.35) % 1) * totalLen;
+        let bx = route.points[0][0];
+        let bz = route.points[0][1];
+        for (let i = 0; i < segLens.length; i++) {
+          if (targetD <= segLens[i] || i === segLens.length - 1) {
+            const t = segLens[i] > 1e-4 ? Math.min(1, targetD / segLens[i]) : 0;
+            bx = route.points[i][0] + (route.points[i + 1][0] - route.points[i][0]) * t;
+            bz = route.points[i][1] + (route.points[i + 1][1] - route.points[i][1]) * t;
+            break;
+          }
+          targetD -= segLens[i];
+        }
+        const [bpx, bpy] = toPx(bx, bz);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(bpx, bpy, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // Walker dot + subtle heading cone (simulation marker inside game)
+    // Walker dot + soft pulsing halo + subtle heading cone (simulation marker inside game)
     const [wxPx, wyPx] = toPx(playerX, playerZ);
     const fx = Math.sin(playerYaw);
     const fz = Math.cos(playerYaw);
@@ -201,6 +229,13 @@ export class PhoneMapRenderer {
     ctx.arc(wxPx, wyPx, 24, baseAng - 0.55, baseAng + 0.55);
     ctx.closePath();
     ctx.fill();
+
+    const pulseT = (nowMs * 0.001 * 0.85) % 1;
+    ctx.strokeStyle = `rgba(24, 84, 200, ${(1 - pulseT) * 0.45})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(wxPx, wyPx, 9 + pulseT * 14, 0, Math.PI * 2);
+    ctx.stroke();
 
     ctx.fillStyle = "#1854C8";
     ctx.beginPath();

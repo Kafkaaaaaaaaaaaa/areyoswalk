@@ -2,107 +2,106 @@ import * as THREE from "three";
 import type { RouteResult } from "../types";
 
 /**
- * Renders the 3D floor-level A* route ribbon (#80AAFF with subtle #1854C8 casing)
- * and a calm destination pin floating above the target room doorway/interior.
+ * Shows ONLY the destination marker (floating pin + subtle expanding floor ring)
+ * inside the target room. The blue route line lives strictly on the phone map —
+ * never drawn along the 3D hospital floor — so players navigate by reading the map.
+ *
+ * Reuses a single pin group across route changes and reroutes (zero GPU allocations / leaks).
  */
 export class RouteVisual {
   public readonly group = new THREE.Group();
-  private pinGroup: THREE.Group | null = null;
-  private pinRing: THREE.Mesh | null = null;
+  private readonly pinGroup = new THREE.Group();
+  private readonly pinRing: THREE.Mesh;
+  private readonly pinPulse: THREE.Mesh;
+  private readonly pinHead: THREE.Mesh;
+  private readonly pinDot: THREE.Mesh;
 
-  clear(): void {
-    while (this.group.children.length) {
-      const ch = this.group.children[0];
-      this.group.remove(ch);
-      if (ch instanceof THREE.Mesh) {
-        ch.geometry.dispose();
-        if (Array.isArray(ch.material)) ch.material.forEach((m) => m.dispose());
-        else ch.material.dispose();
-      }
-    }
-    this.pinGroup = null;
-    this.pinRing = null;
-  }
-
-  setRoute(route: RouteResult | null): void {
-    this.clear();
-    if (!route || route.points.length < 2) return;
-
-    const cp = new THREE.CurvePath<THREE.Vector3>();
-    for (let i = 0; i < route.points.length - 1; i++) {
-      const [ax, az] = route.points[i];
-      const [bx, bz] = route.points[i + 1];
-      const a = new THREE.Vector3(ax, 0.06, az);
-      const b = new THREE.Vector3(bx, 0.06, bz);
-      if (a.distanceTo(b) > 0.05) cp.add(new THREE.LineCurve3(a, b));
-    }
-
-    if (cp.curves.length > 0) {
-      // Crisp Brand Blue outer casing underneath
-      const outer = new THREE.Mesh(
-        new THREE.TubeGeometry(cp, Math.max(48, cp.curves.length * 8), 0.16, 6, false),
-        new THREE.MeshBasicMaterial({ color: 0x1854c8 })
-      );
-      outer.scale.y = 0.25;
-      outer.position.y = 0.04;
-      this.group.add(outer);
-
-      // Action Blue (#80AAFF) top ribbon
-      const inner = new THREE.Mesh(
-        new THREE.TubeGeometry(cp, Math.max(48, cp.curves.length * 8), 0.105, 6, false),
-        new THREE.MeshBasicMaterial({ color: 0x80aaff })
-      );
-      inner.scale.y = 0.3;
-      inner.position.y = 0.062;
-      this.group.add(inner);
-    }
-
-    // Minimalist monochrome/blue destination pin
-    const [dx, dz] = route.points[route.points.length - 1];
-    const pg = new THREE.Group();
-    pg.position.set(dx, 0, dz);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.56, 28),
-      new THREE.MeshBasicMaterial({ color: 0x1854c8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+  constructor() {
+    this.pinRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.56, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x1854c8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      })
     );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.03;
-    this.pinRing = ring;
+    this.pinRing.rotation.x = -Math.PI / 2;
+    this.pinRing.position.y = 0.035;
+
+    this.pinPulse = new THREE.Mesh(
+      new THREE.RingGeometry(0.58, 0.68, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x80aaff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      })
+    );
+    this.pinPulse.rotation.x = -Math.PI / 2;
+    this.pinPulse.position.y = 0.032;
 
     const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, 1.45, 8),
+      new THREE.CylinderGeometry(0.03, 0.03, 1.48, 8),
       new THREE.MeshBasicMaterial({ color: 0x0a0a0a })
     );
-    stem.position.y = 0.725;
+    stem.position.y = 0.74;
 
-    const head = new THREE.Mesh(
+    this.pinHead = new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 16, 12),
       new THREE.MeshBasicMaterial({ color: 0x1854c8 })
     );
-    head.position.y = 1.56;
+    this.pinHead.position.y = 1.6;
 
-    const dot = new THREE.Mesh(
+    this.pinDot = new THREE.Mesh(
       new THREE.SphereGeometry(0.09, 10, 8),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    dot.position.y = 1.56;
+    this.pinDot.position.y = 1.6;
 
-    pg.add(ring, stem, head, dot);
-    this.pinGroup = pg;
-    this.group.add(pg);
+    this.pinGroup.add(this.pinRing, this.pinPulse, stem, this.pinHead, this.pinDot);
+    this.pinGroup.visible = false;
+    this.group.add(this.pinGroup);
+  }
+
+  clear(): void {
+    this.pinGroup.visible = false;
+  }
+
+  setRoute(route: RouteResult | null): void {
+    if (!route || route.points.length < 2) {
+      this.pinGroup.visible = false;
+      return;
+    }
+    const [dx, dz] = route.points[route.points.length - 1];
+    this.pinGroup.position.set(dx, 0, dz);
+    this.pinGroup.visible = true;
   }
 
   update(timeSec: number): void {
-    if (this.pinRing) {
-      const k = 1 + 0.14 * Math.sin(timeSec * 3.0);
-      this.pinRing.scale.set(k, k, 1);
-    }
-    if (this.pinGroup) {
-      const bob = Math.sin(timeSec * 2.5) * 0.08;
-      this.pinGroup.children.forEach((ch, idx) => {
-        if (idx === 2 || idx === 3) ch.position.y = 1.56 + bob;
-      });
-    }
+    if (!this.pinGroup.visible) return;
+    const k = 1 + 0.09 * Math.sin(timeSec * 3.0);
+    this.pinRing.scale.set(k, k, 1);
+
+    const pulseT = (timeSec * 0.75) % 1;
+    const ps = 0.85 + pulseT * 1.15;
+    this.pinPulse.scale.set(ps, ps, 1);
+    (this.pinPulse.material as THREE.MeshBasicMaterial).opacity = (1 - pulseT) * 0.48;
+
+    const bob = Math.sin(timeSec * 2.5) * 0.08;
+    this.pinHead.position.y = 1.6 + bob;
+    this.pinDot.position.y = 1.6 + bob;
+  }
+
+  dispose(): void {
+    this.pinGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
   }
 }

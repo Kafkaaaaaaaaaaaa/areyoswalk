@@ -6,6 +6,7 @@ import { PhoneMapRenderer } from "./map/PhoneMapRenderer";
 import { CameraRig } from "./scene/CameraRig";
 import { Character } from "./scene/Character";
 import { HospitalBuilder } from "./scene/HospitalBuilder";
+import { LivingWorld } from "./scene/LivingWorld";
 import { RouteVisual } from "./scene/RouteVisual";
 import { AutoWalkController } from "./ui/AutoWalk";
 import { InputController } from "./ui/Input";
@@ -26,6 +27,7 @@ class AreyosWalkApp {
   private phoneMap = new PhoneMapRenderer(layout);
   private character = new Character(this.phoneMap.texture);
   private routeVisual = new RouteVisual();
+  private living!: LivingWorld;
   private cameraRig!: CameraRig;
   private input = new InputController();
   private autoWalk = new AutoWalkController();
@@ -38,6 +40,7 @@ class AreyosWalkApp {
   private charZ = 19.3;
   private charYaw = Math.PI;
   private moveSpeed = 0;
+  private lastCamHighlight: CameraMode = "follow";
   private currentRoute: RouteResult | null = null;
   private startTimeMs = 0;
   private elapsedSeconds = 0;
@@ -139,7 +142,7 @@ class AreyosWalkApp {
               <span class="status-label">Ground floor</span>
             </div>
             <h1>Scan the entrance QR to begin.</h1>
-            <p>Walk through a fictional hospital floor using the live map on your phone. Follow the route, or test what happens after a wrong turn.</p>
+            <p>Walk through a fictional hospital floor by reading the live map on your phone. Follow the blue line in your hand, not on the floor.</p>
             <button id="scanQrBtn" class="btn btn-action" type="button">Scan QR poster</button>
             <p class="fine">Game simulation: the walker dot and route recalculation illustrate the walk inside this demo. In a real building, areyos delivers fixed written steps from a static QR code.</p>
           </div>
@@ -252,6 +255,8 @@ class AreyosWalkApp {
 
     this.hospital.build(layout);
     this.scene.add(this.hospital.group);
+    this.living = new LivingWorld(this.hospital.liftDoors, this.hospital.qrPulseRing);
+    this.scene.add(this.living.group);
     this.scene.add(this.routeVisual.group);
     this.scene.add(this.character.root);
 
@@ -322,6 +327,14 @@ class AreyosWalkApp {
     this.unhideBtn.addEventListener("click", () => this.setUiHidden(false));
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!this.mapModal.classList.contains("hidden")) this.mapModal.classList.add("hidden");
+        else if (!this.pickOverlay.classList.contains("hidden")) {
+          this.pickOverlay.classList.add("hidden");
+          if (!this.currentRoute && this.phase === "pick") this.phase = "walking";
+        }
+        return;
+      }
       if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
       if (e.key.toLowerCase() === "h") {
         this.setUiHidden(!this.uiHidden);
@@ -332,8 +345,8 @@ class AreyosWalkApp {
   private setCameraMode(mode: CameraMode): void {
     this.autoWalk.stop(this.cameraRig);
     this.autoWalkBtn.classList.remove("active");
-    this.toastEl.classList.add("hidden");
     this.cameraRig.setMode(mode);
+    this.lastCamHighlight = mode;
     Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === mode));
   }
 
@@ -372,6 +385,7 @@ class AreyosWalkApp {
     this.character.update(0, 0);
 
     this.phase = "intro";
+    this.living.setIntroActive(true);
     this.introOverlay.classList.remove("hidden");
     this.pickOverlay.classList.add("hidden");
     this.arrivedOverlay.classList.add("hidden");
@@ -391,9 +405,9 @@ class AreyosWalkApp {
 
   private openDestinationPicker(): void {
     this.phase = "pick";
+    this.living.setIntroActive(false);
     this.autoWalk.stop(this.cameraRig);
     this.autoWalkBtn.classList.remove("active");
-    this.toastEl.classList.add("hidden");
     this.searchInput.value = "";
     this.pickOverlay.classList.remove("hidden");
     this.renderDestinationList();
@@ -444,6 +458,7 @@ class AreyosWalkApp {
     this.introOverlay.classList.add("hidden");
     this.arrivedOverlay.classList.add("hidden");
     this.phase = "walking";
+    this.living.setIntroActive(false);
     this.startTimeMs = performance.now();
     this.wrongTurns = 0;
     this.offRouteCooldown = 0;
@@ -500,6 +515,7 @@ class AreyosWalkApp {
   private handleArrival(): void {
     if (!this.currentRoute) return;
     this.phase = "arrived";
+    this.living.setIntroActive(false);
     this.autoWalk.stop(this.cameraRig);
     this.autoWalkBtn.classList.remove("active");
     this.toastEl.classList.add("hidden");
@@ -536,8 +552,11 @@ class AreyosWalkApp {
         this.charZ = res.z;
         this.charYaw = res.yaw;
         this.moveSpeed = res.speed;
-        // Reflect auto-walk camera mode pill highlight
-        Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === this.cameraRig.mode));
+        // Only toggle DOM class when AutoWalk actually transitions camera mode
+        if (this.cameraRig.mode !== this.lastCamHighlight) {
+          this.lastCamHighlight = this.cameraRig.mode;
+          Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === this.cameraRig.mode));
+        }
         if (res.arrived) {
           this.handleArrival();
         }
@@ -564,9 +583,12 @@ class AreyosWalkApp {
           const vx = (mx / l) * walkSpeed * Math.min(1, mag);
           const vz = (mz / l) * walkSpeed * Math.min(1, mag);
 
+          let nx = this.charX + vx * dt;
+          let nz = this.charZ + vz * dt;
+          const pushed = this.living.resolvePlayerPush(nx, nz, layout.meta.playerRadius);
           const resolved = resolvePlayerCollisions(
-            this.charX + vx * dt,
-            this.charZ + vz * dt,
+            pushed.x,
+            pushed.z,
             layout.meta.playerRadius,
             layout.walls,
             layout.meta.bounds
@@ -574,7 +596,8 @@ class AreyosWalkApp {
           const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
           this.charX = resolved.x;
           this.charZ = resolved.z;
-          this.moveSpeed = dt > 0 ? actualDist / dt : 0;
+          const targetSpeed = dt > 0 ? actualDist / dt : 0;
+          this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 12));
 
           const goalYaw = Math.atan2(vx, vz);
           let diff = goalYaw - this.charYaw;
@@ -582,7 +605,8 @@ class AreyosWalkApp {
           while (diff < -Math.PI) diff += Math.PI * 2;
           this.charYaw += diff * (1 - Math.exp(-dt * 9));
         } else {
-          this.moveSpeed = 0;
+          this.moveSpeed *= Math.exp(-dt * 12);
+          if (this.moveSpeed < 0.05) this.moveSpeed = 0;
         }
       }
 
@@ -619,9 +643,16 @@ class AreyosWalkApp {
       this.moveSpeed = 0;
     }
 
+    let turnGlance = 0;
+    if (this.currentRoute && this.phase === "walking") {
+      if (this.lastInstruction.includes("Turn left")) turnGlance = 1;
+      else if (this.lastInstruction.includes("Turn right")) turnGlance = -1;
+    }
+
+    this.living.update(dt, nowMs / 1000);
     this.character.root.position.set(this.charX, 0, this.charZ);
     this.character.root.rotation.y = this.charYaw;
-    this.character.update(dt, this.moveSpeed);
+    this.character.update(dt, this.moveSpeed, turnGlance);
     this.routeVisual.update(nowMs / 1000);
 
     const phonePos = this.character.getPhoneWorldPosition(this.tmpPhonePos);
@@ -663,6 +694,7 @@ class AreyosWalkApp {
         if (typeof opts.wrongTurns === "number") this.wrongTurns = opts.wrongTurns;
         if (opts.phase) {
           this.phase = opts.phase;
+          this.living.setIntroActive(opts.phase === "intro");
           this.introOverlay.classList.toggle("hidden", opts.phase !== "intro");
           if (opts.phase === "walking") {
             this.pickOverlay.classList.add("hidden");
