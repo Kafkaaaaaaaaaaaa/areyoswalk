@@ -146,7 +146,7 @@ class AreyosWalkApp {
             <h1>Scan the entrance QR to begin.</h1>
             <p>Walk through a fictional hospital floor by reading the live map on your phone. Follow the blue line in your hand, not on the floor.</p>
             <button id="scanQrBtn" class="btn btn-action" type="button">Scan QR poster</button>
-            <p class="fine">areyos shows a fixed route from the scanned QR point. The "YOU" arrow moves inside this demo so you can see where you stand relative to the fixed blue line.</p>
+            <p class="fine">areyos shows a fixed route from the scanned QR point with no live tracking pointer. Follow the door signs, framed paintings, and corridor landmarks.</p>
           </div>
         </div>
 
@@ -527,12 +527,28 @@ class AreyosWalkApp {
     this.wrongTurns = 0;
     this.offRouteCooldown = 0;
     this.cameraRig.setCinematic(null, null);
-    this.lastInstruction = this.navigator.getNextInstruction(this.charX, this.charZ, route);
+    this.lastInstruction = this.formatFixedRouteCue(route);
     this.statusLabel.textContent = `To ${room.shortLabel}`;
     this.statusText.textContent = this.lastInstruction;
-    this.statusMeta.textContent = `${route.distanceMeters} m · Wrong turns: ${this.wrongTurns}`;
+    this.statusMeta.textContent = `${route.distanceMeters} m fixed route · Wrong turns: ${this.wrongTurns}`;
     this.phoneMap.render(this.charX, this.charZ, this.charYaw, route, this.lastInstruction, true);
     this.copyPhoneCanvas();
+  }
+
+  private formatFixedRouteCue(route: RouteResult): string {
+    const turns = route.steps.filter((s) => s.turn === "left" || s.turn === "right");
+    if (turns.length === 0) return `Straight ahead to ${route.destination.shortLabel}.`;
+    return turns
+      .slice(0, 2)
+      .map((s) =>
+        s.instruction
+          .replace(/^Turn /, "")
+          .replace(/\.$/, "")
+          .replace(/^left/, "Left")
+          .replace(/^right/, "Right")
+          .replace("Junction", "Jct")
+      )
+      .join(" · ") + ".";
   }
 
   private toggleAutoWalk(): void {
@@ -717,14 +733,8 @@ class AreyosWalkApp {
         }
       }
 
-      // Update live instructions & phone map (prompt user back when off-route)
+      // Fixed static map & written route cues (no live pointer/tracking updates while walking)
       if (this.currentRoute && this.phase === "walking") {
-        const dRoute = this.navigator.distanceToRoute(this.charX, this.charZ, this.currentRoute);
-        this.lastInstruction =
-          dRoute > 2.65
-            ? "Off route · Return to the blue line."
-            : this.navigator.getNextInstruction(this.charX, this.charZ, this.currentRoute);
-        this.statusText.textContent = this.lastInstruction;
         const sec = Math.max(0, Math.round((nowMs - this.startTimeMs) / 1000));
         this.statusMeta.textContent = `${this.currentRoute.distanceMeters} m · ${sec}s · Wrong turns: ${this.wrongTurns}`;
       }

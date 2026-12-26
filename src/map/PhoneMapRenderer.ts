@@ -29,16 +29,16 @@ export class PhoneMapRenderer {
   }
 
   render(
-    playerX: number,
-    playerZ: number,
-    playerYaw: number,
+    _playerX: number,
+    _playerZ: number,
+    _playerYaw: number,
     route: RouteResult | null,
     instruction: string,
     force = false,
     nowMs = performance.now()
   ): boolean {
-    // Throttle canvas redraws (~15 Hz) for smooth 30+ fps on mid-range Android
-    if (!force && this.lastDrawTime > 0 && nowMs - this.lastDrawTime < 65) return false;
+    // Static QR map: no live tracking dot, so redraw only when needed (~4 Hz max if forced)
+    if (!force && this.lastDrawTime > 0 && nowMs - this.lastDrawTime < 250) return false;
     this.lastDrawTime = nowMs;
 
     const ctx = this.ctx;
@@ -77,7 +77,7 @@ export class PhoneMapRenderer {
     ctx.fillText(route ? `TO ${route.destination.shortLabel.toUpperCase()}` : "READY", 28, 120);
 
     ctx.fillStyle = "#0A0A0A";
-    ctx.font = '600 26px Inter, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '600 21px Inter, "Segoe UI", system-ui, sans-serif';
     this.drawTruncated(ctx, instruction || "Select a destination", 28, 162, W - 56);
 
     // Map viewport box (fills width tightly so corridors, route & player arrow read clearly even on corner phone)
@@ -158,13 +158,42 @@ export class PhoneMapRenderer {
       ctx.fillText(label, px, py, maxLabelW);
     }
 
-    // Fixed A* route line from QR start point -> destination (never moves or disappears)
+    // Subtle landmark ticks along walls (matching real 3D paintings & water stations in corridors)
+    const mapPaintings: Array<[number, number, number, number]> = [
+      [-1.86, 17.5, 4, 14],    // foyer painting
+      [0.0, -13.86, 16, 4],    // north spine hero painting
+      [-17.86, 0.0, 4, 16],    // west end of central corridor
+      [17.86, 0.0, 4, 16],     // east end of central corridor
+      [-5.4, -1.86, 12, 4],    // central hub NW
+      [5.4, 1.86, 12, 4],      // central hub SE
+      [-14.14, -4.2, 4, 12],   // opposite Radiology
+      [14.14, 5.5, 4, 12],     // opposite Billing
+      [-5.5, -10.14, 12, 4],   // north corridor west
+      [5.5, 10.14, 12, 4],     // south corridor east
+    ];
+    ctx.fillStyle = "#80AAFF";
+    for (const [lx, lz, lw, lh] of mapPaintings) {
+      const [px, py] = toPx(lx, lz);
+      ctx.fillRect(px - lw / 2, py - lh / 2, lw, lh);
+    }
+
+    // Water cooler markers (crisp small squares in Brand Blue)
+    for (const [wx, wz] of [[-11.2, 1.6], [11.2, 1.6]]) {
+      const [px, py] = toPx(wx, wz);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = "#1854C8";
+      ctx.lineWidth = 2;
+      ctx.fillRect(px - 4.5, py - 4.5, 9, 9);
+      ctx.strokeRect(px - 4.5, py - 4.5, 9, 9);
+    }
+
+    // Fixed A* route line from QR start point -> destination (never moves; no live player pointer)
     if (route && route.points.length >= 2) {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
       ctx.strokeStyle = "#1854C8";
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 8.5;
       ctx.beginPath();
       route.points.forEach(([wx, wz], idx) => {
         const [px, py] = toPx(wx, wz);
@@ -182,9 +211,9 @@ export class PhoneMapRenderer {
       const [spx, spy] = toPx(sx, sz);
       ctx.fillStyle = "#FFFFFF";
       ctx.beginPath();
-      ctx.arc(spx, spy, 8, 0, Math.PI * 2);
+      ctx.arc(spx, spy, 9, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#4A4A4A";
+      ctx.strokeStyle = "#0A0A0A";
       ctx.lineWidth = 3;
       ctx.stroke();
 
@@ -199,67 +228,22 @@ export class PhoneMapRenderer {
       ctx.beginPath();
       ctx.arc(dpx, dpy, 4.5, 0, Math.PI * 2);
       ctx.fill();
+    } else {
+      // Even before choosing a destination, clearly mark the QR Start point
+      const startNode = this.layout.graph.nodes.find((n) => n.id === this.layout.meta.startNodeId);
+      if (startNode) {
+        const [spx, spy] = toPx(startNode.x, startNode.z);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(spx, spy, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0A0A0A";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
     }
 
-    // Unmistakable high-contrast "YOU" location arrow drawn ON TOP of the route line
-    const [wxPx, wyPx] = toPx(playerX, playerZ);
-    const fx = Math.sin(playerYaw);
-    const fz = Math.cos(playerYaw);
-    const baseAng = Math.atan2(fz, fx);
-
-    // Expanding soft pulse ring
-    const pulseT = (nowMs * 0.001 * 0.8) % 1;
-    ctx.strokeStyle = `rgba(10, 10, 10, ${(1 - pulseT) * 0.35})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(wxPx, wyPx, 13 + pulseT * 20, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Facing cone
-    ctx.fillStyle = "rgba(24, 84, 200, 0.24)";
-    ctx.beginPath();
-    ctx.moveTo(wxPx, wyPx);
-    ctx.arc(wxPx, wyPx, 34, baseAng - 0.52, baseAng + 0.52);
-    ctx.closePath();
-    ctx.fill();
-
-    // Crisp dark directional arrow chevron with white halo + Brand Blue core
-    ctx.save();
-    ctx.translate(wxPx, wyPx);
-    ctx.rotate(baseAng);
-    ctx.fillStyle = "#0A0A0A";
-    ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(-11, -13);
-    ctx.lineTo(-5, 0);
-    ctx.lineTo(-11, 13);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 3.2;
-    ctx.stroke();
-    ctx.fillStyle = "#1854C8";
-    ctx.beginPath();
-    ctx.arc(-1, 0, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Crisp "YOU" tag just above (or below near north wall) so it pops even on the corner phone overlay
-    const tagY = wyPx - 32 < mapTop + 18 ? wyPx + 32 : wyPx - 32;
-    ctx.font = '700 13px Inter, "Segoe UI", system-ui, sans-serif';
-    const tagW = 44;
-    const tagH = 20;
-    const tagX = Math.max(12 + tagW / 2, Math.min(W - 12 - tagW / 2, wxPx));
-    ctx.fillStyle = "#0A0A0A";
-    ctx.beginPath();
-    ctx.roundRect(tagX - tagW / 2, tagY - tagH / 2, tagW, tagH, 10);
-    ctx.fill();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("YOU", tagX, tagY + 0.5);
-
-    // Clean footer legend row (explicitly labels You / Start / Dest / Fixed Route)
+    // Clean static footer legend (Start / Destination / Route / Art — NO live tracking dot)
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, H - 96, W, 96);
     ctx.strokeStyle = "#E8E8E8";
@@ -269,46 +253,43 @@ export class PhoneMapRenderer {
     ctx.lineTo(W, H - 96);
     ctx.stroke();
 
-    // Legend row
     const ly = H - 64;
     ctx.font = '500 15px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
 
-    // You icon
-    ctx.fillStyle = "#0A0A0A";
-    ctx.beginPath(); ctx.arc(54, ly, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#1854C8";
-    ctx.beginPath(); ctx.arc(54, ly, 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#4A4A4A";
-    ctx.fillText("You", 67, ly + 0.5);
-
     // Start icon
     ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath(); ctx.arc(146, ly, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#4A4A4A"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(46, ly, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#0A0A0A"; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = "#4A4A4A";
-    ctx.fillText("Start", 159, ly + 0.5);
+    ctx.fillText("Start", 60, ly + 0.5);
 
     // Dest icon
     ctx.fillStyle = "#0A0A0A";
-    ctx.beginPath(); ctx.arc(248, ly, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(138, ly, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath(); ctx.arc(248, ly, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(138, ly, 2.8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#4A4A4A";
-    ctx.fillText("Destination", 261, ly + 0.5);
+    ctx.fillText("Destination", 152, ly + 0.5);
 
     // Route swatch
     ctx.strokeStyle = "#1854C8"; ctx.lineWidth = 6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(392, ly); ctx.lineTo(416, ly); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(276, ly); ctx.lineTo(300, ly); ctx.stroke();
     ctx.strokeStyle = "#80AAFF"; ctx.lineWidth = 3.2; ctx.stroke();
     ctx.fillStyle = "#4A4A4A";
-    ctx.fillText("Route", 426, ly + 0.5);
+    ctx.fillText("Route", 310, ly + 0.5);
+
+    // Art landmark swatch
+    ctx.fillStyle = "#80AAFF";
+    ctx.fillRect(392, ly - 3, 16, 6);
+    ctx.fillStyle = "#4A4A4A";
+    ctx.fillText("Painting", 416, ly + 0.5);
 
     ctx.fillStyle = "#9A9A9A";
     ctx.font = '500 17px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "center";
-    ctx.fillText(route ? `${route.distanceMeters} m fixed route · Tap to enlarge` : "Tap to enlarge map", W * 0.5, H - 26);
+    ctx.fillText(route ? `${route.distanceMeters} m fixed route · Follow signs & art` : "Tap map to enlarge", W * 0.5, H - 26);
 
     this.texture.needsUpdate = true;
     return true;

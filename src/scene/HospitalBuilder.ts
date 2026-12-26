@@ -212,6 +212,230 @@ export class HospitalBuilder {
 
     // 8. Entrance QR Poster stand (focal point of the intro scan!)
     this.buildQrPoster(layout);
+
+    // 9. Distinctive corridor landmarks (framed minimalist paintings, wall clocks, water coolers, hallway benches)
+    this.buildLandmarks();
+  }
+
+  private createArtworkTexture(style: number): THREE.CanvasTexture {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 360;
+    const ctx = c.getContext("2d")!;
+    // Crisp off-white museum mat
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, 512, 360);
+    ctx.strokeStyle = "#E8E8E8";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, 464, 312);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(34, 34, 444, 292);
+    ctx.clip();
+    ctx.fillStyle = "#F4F7FC";
+    ctx.fillRect(34, 34, 444, 292);
+
+    if (style === 0) {
+      // "Horizon Blue" — layered geometric landscape
+      ctx.fillStyle = "#DCE7FF";
+      ctx.fillRect(34, 34, 444, 170);
+      ctx.fillStyle = "#1854C8";
+      ctx.beginPath(); ctx.arc(348, 122, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#80AAFF";
+      ctx.beginPath(); ctx.moveTo(34, 250); ctx.lineTo(175, 136); ctx.lineTo(320, 250); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#0A0A0A";
+      ctx.beginPath(); ctx.moveTo(190, 290); ctx.lineTo(345, 168); ctx.lineTo(478, 290); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#4A4A4A";
+      ctx.fillRect(34, 270, 444, 56);
+    } else if (style === 1) {
+      // "Three Arches" — bold Bauhaus hospital foyer print
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      ctx.fillStyle = "#1854C8";
+      ctx.beginPath(); ctx.arc(130, 200, 62, Math.PI, 0); ctx.lineTo(192, 326); ctx.lineTo(68, 326); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#80AAFF";
+      ctx.beginPath(); ctx.arc(256, 150, 66, Math.PI, 0); ctx.lineTo(322, 326); ctx.lineTo(190, 326); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#0A0A0A";
+      ctx.beginPath(); ctx.arc(382, 224, 60, Math.PI, 0); ctx.lineTo(442, 326); ctx.lineTo(322, 326); ctx.closePath(); ctx.fill();
+    } else if (style === 2) {
+      // "Concentric Rings" — MRI / calm ripple study
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      const cx = 256, cy = 180;
+      [130, 98, 68, 40, 16].forEach((r, i) => {
+        ctx.fillStyle = i % 2 === 0 ? (i === 0 ? "#E8E8E8" : i === 2 ? "#80AAFF" : "#0A0A0A") : "#FFFFFF";
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = "#1854C8";
+      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
+    } else if (style === 3) {
+      // "Grid Study" — architectural composition
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      ctx.fillStyle = "#1854C8"; ctx.fillRect(66, 62, 162, 236);
+      ctx.fillStyle = "#80AAFF"; ctx.fillRect(248, 62, 198, 108);
+      ctx.fillStyle = "#0A0A0A"; ctx.fillRect(248, 190, 92, 108);
+      ctx.fillStyle = "#CBD2DD"; ctx.fillRect(358, 190, 88, 108);
+    } else if (style === 4) {
+      // "Quiet Waves" — minimal horizontal bands
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      const cols = ["#DCE7FF", "#80AAFF", "#1854C8", "#4A4A4A", "#0A0A0A"];
+      cols.forEach((col, i) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        for (let x = 20; x <= 490; x += 12) {
+          const y = 92 + i * 48 + Math.sin((x + i * 50) * 0.022) * 14;
+          if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+    } else {
+      // "Diagonal Steps" — crisp monochrome & blue modernism
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      const stripes = [
+        [34, 250, 180, 76, "#0A0A0A"],
+        [134, 188, 220, 62, "#4A4A4A"],
+        [224, 126, 220, 62, "#80AAFF"],
+        [304, 64, 174, 62, "#1854C8"],
+      ] as const;
+      for (const [x, y, w, h, col] of stripes) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, w, h);
+      }
+    }
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }
+
+  private buildLandmarks(): void {
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
+    const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
+    const lineMat = new THREE.MeshLambertMaterial({ color: 0xe2e6ee });
+    const blueMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
+    const waterBottleMat = new THREE.MeshBasicMaterial({ color: 0xdce7ff, transparent: true, opacity: 0.78 });
+
+    // 1. Framed minimalist gallery paintings positioned flush on corridor walls (matches PhoneMapRenderer!)
+    const paintings: Array<{ x: number; z: number; rotY: number; w: number; h: number; style: number }> = [
+      { x: -1.86, z: 17.5, rotY: Math.PI / 2, w: 1.8, h: 1.26, style: 1 },   // Entrance foyer ("Three Arches")
+      { x: 0.0, z: -13.86, rotY: 0, w: 2.6, h: 1.65, style: 0 },             // North spine hero ("Horizon Blue")
+      { x: -17.86, z: 0.0, rotY: Math.PI / 2, w: 2.3, h: 1.5, style: 2 },    // West end central ("Concentric Rings")
+      { x: 17.86, z: 0.0, rotY: -Math.PI / 2, w: 2.3, h: 1.5, style: 3 },    // East end central ("Grid Study")
+      { x: -5.4, z: -1.86, rotY: 0, w: 1.65, h: 1.18, style: 4 },            // Central Hub NW ("Quiet Waves")
+      { x: 5.4, z: 1.86, rotY: Math.PI, w: 1.65, h: 1.18, style: 5 },        // Central Hub SE ("Diagonal Steps")
+      { x: -14.14, z: -4.2, rotY: -Math.PI / 2, w: 1.8, h: 1.25, style: 2 }, // Opposite Radiology
+      { x: 14.14, z: 5.5, rotY: Math.PI / 2, w: 1.8, h: 1.25, style: 3 },    // Opposite Billing
+      { x: -5.5, z: -10.14, rotY: Math.PI, w: 1.65, h: 1.18, style: 0 },     // North corridor west
+      { x: 5.5, z: 10.14, rotY: 0, w: 1.65, h: 1.18, style: 4 },             // South corridor east
+    ];
+
+    for (const art of paintings) {
+      const g = new THREE.Group();
+      g.position.set(art.x, 1.52, art.z);
+      g.rotation.y = art.rotY;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(art.w + 0.1, art.h + 0.1, 0.055), frameMat);
+      const canvas = new THREE.Mesh(
+        new THREE.PlaneGeometry(art.w, art.h),
+        new THREE.MeshBasicMaterial({ map: this.createArtworkTexture(art.style) })
+      );
+      canvas.position.z = 0.03;
+      g.add(frame, canvas);
+      this.group.add(g);
+    }
+
+    // 2. Minimalist analog wall clocks at entrance & central intersections
+    const clockSpots: Array<{ x: number; z: number; rotY: number }> = [
+      { x: 1.86, z: 19.6, rotY: -Math.PI / 2 },  // Main Entrance East wall
+      { x: 5.4, z: -1.86, rotY: 0 },             // Central Hub NE wall
+      { x: 5.5, z: -10.14, rotY: Math.PI },      // North Junction SE wall
+    ];
+    for (const cl of clockSpots) {
+      const g = new THREE.Group();
+      g.position.set(cl.x, 2.15, cl.z);
+      g.rotation.y = cl.rotY;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 24), frameMat);
+      rim.rotation.x = Math.PI / 2;
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), whiteMat);
+      face.position.z = 0.028;
+      const hHand = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.12, 0.01), frameMat);
+      hHand.position.set(0.03, 0.04, 0.036);
+      hHand.rotation.z = -0.6;
+      const mHand = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.17, 0.01), blueMat);
+      mHand.position.set(-0.04, 0.06, 0.04);
+      mHand.rotation.z = 0.65;
+      g.add(rim, face, hHand, mHand);
+      this.group.add(g);
+    }
+
+    // 3. Sleek water dispenser stations tucked cleanly against corridor walls
+    for (const [wx, wz, rotY] of [[-11.2, 1.66, Math.PI], [11.2, 1.66, Math.PI]] as const) {
+      const g = new THREE.Group();
+      g.position.set(wx, 0, wz);
+      g.rotation.y = rotY;
+      const sh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.32, 14),
+        new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
+      );
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.y = 0.02;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.96, 0.34), whiteMat);
+      cab.position.y = 0.48;
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.12), slateMat);
+      tray.position.set(0, 0.68, 0.16);
+      const tap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), blueMat);
+      tap.position.set(0, 0.82, 0.17);
+      const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.44, 14), waterBottleMat);
+      jug.position.y = 1.18;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10), blueMat);
+      cap.position.y = 1.42;
+      g.add(sh, cab, tray, tap, jug, cap);
+      this.group.add(g);
+    }
+
+    // 4. Sculptural twin monochrome floor planters at Central Hub & North Junction outer corners
+    const planterSpots: Array<[number, number]> = [
+      [-1.55, -13.45], [1.55, -13.45],
+      [-11.8, -10.55], [11.8, -10.55],
+      [-11.8, 10.55], [11.8, 10.55],
+    ];
+    for (const [px, pz] of planterSpots) {
+      const g = new THREE.Group();
+      g.position.set(px, 0, pz);
+      const sh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.36, 14),
+        new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.08, depthWrite: false })
+      );
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.y = 0.02;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.48, 10), lineMat);
+      pot.position.y = 0.24;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.56, 6), slateMat);
+      stem.position.y = 0.72;
+      const crown = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.28, 0),
+        new THREE.MeshLambertMaterial({ color: 0xcbd2dd })
+      );
+      crown.position.y = 1.12;
+      g.add(sh, pot, stem, crown);
+      this.group.add(g);
+    }
+
+    // 5. Sleek slim corridor waiting benches tucked flush against outer walls
+    for (const [bx, bz, rotY] of [[-17.55, -3.6, Math.PI / 2], [17.55, -3.6, -Math.PI / 2]] as const) {
+      const g = new THREE.Group();
+      g.position.set(bx, 0, bz);
+      g.rotation.y = rotY;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.48), lineMat);
+      seat.position.y = 0.44;
+      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.42), slateMat);
+      l1.position.set(-0.78, 0.21, 0);
+      const l2 = l1.clone();
+      l2.position.x = 0.78;
+      g.add(seat, l1, l2);
+      this.group.add(g);
+    }
   }
 
   private createTileTexture(): THREE.CanvasTexture {
