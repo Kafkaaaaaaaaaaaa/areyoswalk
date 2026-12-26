@@ -40,7 +40,7 @@ class AreyosWalkApp {
   private charZ = 19.3;
   private charYaw = Math.PI;
   private moveSpeed = 0;
-  private lastCamHighlight: CameraMode = "follow";
+  private lastCamHighlight: CameraMode = "firstperson";
   private currentRoute: RouteResult | null = null;
   private startTimeMs = 0;
   private elapsedSeconds = 0;
@@ -172,10 +172,9 @@ class AreyosWalkApp {
             </div>
 
             <div class="phone-controls-dock">
-              <div class="phone-row-3">
-                <button class="btn btn-sm active" data-cam="follow" type="button">Follow</button>
-                <button class="btn btn-sm" data-cam="shoulder" type="button">Phone</button>
-                <button class="btn btn-sm" data-cam="topdown" type="button">Top</button>
+              <div class="phone-row-2">
+                <button class="btn btn-sm active" data-cam="firstperson" type="button">First person</button>
+                <button class="btn btn-sm" data-cam="topdown" type="button">Overhead</button>
               </div>
               <div class="phone-row-3">
                 <button id="autoWalkBtn" class="btn btn-sm" type="button">Auto walk</button>
@@ -265,7 +264,7 @@ class AreyosWalkApp {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xf7f8fa, 42, 92);
 
-    this.camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 140);
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 140);
 
     // Bright, even daylight hospital interior lighting (fast on mid-range Android)
     const hemi = new THREE.HemisphereLight(0xffffff, 0xe8ecf2, 1.7);
@@ -314,8 +313,7 @@ class AreyosWalkApp {
     });
 
     document.getElementById("dockCamBtn")!.addEventListener("click", () => {
-      const order: CameraMode[] = ["follow", "shoulder", "topdown"];
-      const next = order[(order.indexOf(this.cameraRig.mode) + 1) % order.length];
+      const next: CameraMode = this.cameraRig.mode === "firstperson" ? "topdown" : "firstperson";
       this.setCameraMode(next);
     });
 
@@ -645,7 +643,8 @@ class AreyosWalkApp {
         const walkSpeed = 2.25; // calm indoor walking pace
         const turnRate = 1.85;  // smooth, predictable steering (~106 deg/s)
 
-        if (this.cameraRig.mode === "topdown") {
+      // In first person, move steadily forward/back along heading and steer calmly left/right
+      if (this.cameraRig.mode === "topdown") {
           // Overhead map view: direct screen-aligned world axes (W=North, S=South, A=West, D=East)
           const mag = Math.hypot(axes.x, axes.y);
           if (mag > 0.04) {
@@ -748,6 +747,7 @@ class AreyosWalkApp {
       else if (this.lastInstruction.includes("Turn right")) turnGlance = -1;
     }
 
+    this.character.root.visible = this.cameraRig.mode !== "firstperson";
     this.living.update(dt, nowMs / 1000);
     this.character.root.position.set(this.charX, 0, this.charZ);
     this.character.root.rotation.y = this.charYaw;
@@ -755,7 +755,7 @@ class AreyosWalkApp {
     this.routeVisual.update(nowMs / 1000);
 
     const phonePos = this.character.getPhoneWorldPosition(this.tmpPhonePos);
-    this.cameraRig.update(dt, this.charX, this.charZ, this.charYaw, phonePos);
+    this.cameraRig.update(dt, this.charX, this.charZ, this.charYaw, phonePos, this.moveSpeed);
 
     const redrew = this.phoneMap.render(this.charX, this.charZ, this.charYaw, this.currentRoute, this.lastInstruction, false, nowMs);
     if (redrew) this.copyPhoneCanvas();
@@ -809,6 +809,7 @@ class AreyosWalkApp {
         if (opts.startAutoWalk) this.toggleAutoWalk();
         if (opts.triggerArrive) this.handleArrival();
 
+        this.character.root.visible = this.cameraRig.mode !== "firstperson";
         this.character.root.position.set(this.charX, 0, this.charZ);
         this.character.root.rotation.y = this.charYaw;
         this.character.update(0.016, opts.phase === "walking" ? 3.2 : 0);

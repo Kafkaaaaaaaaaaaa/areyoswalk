@@ -1,28 +1,23 @@
 import * as THREE from "three";
-import { raycastWalls } from "../core/collision";
-import type { CameraMode, FloorLayout, WallAABB } from "../types";
+import type { CameraMode, FloorLayout } from "../types";
 
 /**
- * Multi-mode wall-safe camera rig:
- * - "follow": crisp third-person follow behind & above the walker
- * - "shoulder": over-the-shoulder view looking directly at the live 3D phone in right hand
- * - "topdown": clean architectural overhead view of the hospital corridors
- *
- * Every frame, casts a segment check against all walls[] AABBs so the camera NEVER clips through a wall.
+ * First-person wall-safe camera rig:
+ * - "firstperson" (default): eye-level POV walking directly through the hospital corridors
+ * - "topdown": clean overhead architectural view
  */
 export class CameraRig {
-  public mode: CameraMode = "follow";
+  public mode: CameraMode = "firstperson";
   private camera: THREE.PerspectiveCamera;
-  private walls: WallAABB[];
   private qrPoster: FloorLayout["qrPoster"];
   private currentPos = new THREE.Vector3();
   private currentLook = new THREE.Vector3();
   private initialized = false;
   private cinematicOverride: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+  private bobPhase = 0;
 
   constructor(camera: THREE.PerspectiveCamera, layout: FloorLayout) {
     this.camera = camera;
-    this.walls = layout.walls;
     this.qrPoster = layout.qrPoster;
   }
 
@@ -40,17 +35,17 @@ export class CameraRig {
   }
 
   /**
-   * Computes an inviting intro framing behind the character facing the entrance QR poster.
+   * First-person intro eye-level framing right at Main Entrance looking toward the QR poster.
    */
   getIntroTargets(charX: number, charZ: number): { pos: THREE.Vector3; look: THREE.Vector3 } {
     return {
-      pos: new THREE.Vector3(charX - 1.55, 1.98, charZ + 2.55),
-      look: new THREE.Vector3(this.qrPoster.x * 0.62, 1.38, this.qrPoster.z),
+      pos: new THREE.Vector3(charX - 0.35, 1.62, charZ + 0.5),
+      look: new THREE.Vector3(this.qrPoster.x * 0.58, 1.44, this.qrPoster.z),
     };
   }
 
   snap(charX: number, charZ: number, charYaw: number, phoneWorldPos: THREE.Vector3): void {
-    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos);
+    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos, 0);
     this.currentPos.copy(pos);
     this.currentLook.copy(look);
     this.camera.position.copy(pos);
@@ -62,7 +57,8 @@ export class CameraRig {
     charX: number,
     charZ: number,
     charYaw: number,
-    phoneWorldPos: THREE.Vector3
+    _phoneWorldPos: THREE.Vector3,
+    headBob: number
   ): { pos: THREE.Vector3; look: THREE.Vector3 } {
     if (this.cinematicOverride) {
       return {
@@ -73,10 +69,6 @@ export class CameraRig {
 
     const fwdX = Math.sin(charYaw);
     const fwdZ = Math.cos(charYaw);
-    // In Y-up right-handed coords, character right = fwd × up = (-fwdZ, 0, fwdX)
-    const rightX = -Math.cos(charYaw);
-    const rightZ = Math.sin(charYaw);
-    const isPortrait = this.camera.aspect < 0.85;
 
     if (this.mode === "topdown") {
       return {
@@ -85,39 +77,12 @@ export class CameraRig {
       };
     }
 
-    if (this.mode === "shoulder") {
-      // Close over the RIGHT shoulder aimed squarely at the live smartphone screen in the right hand
-      const anchor = new THREE.Vector3(charX, 1.52, charZ);
-      const desired = new THREE.Vector3(
-        charX - fwdX * 0.56 + rightX * 0.48,
-        1.68,
-        charZ - fwdZ * 0.56 + rightZ * 0.48
-      );
-      const t = raycastWalls(anchor.x, anchor.y, anchor.z, desired.x, desired.y, desired.z, this.walls, 0.22);
-      const clamped = new THREE.Vector3().lerpVectors(anchor, desired, Math.max(0.25, t - 0.05));
-      return {
-        pos: clamped,
-        look: new THREE.Vector3(
-          phoneWorldPos.x * 0.88 + (charX + fwdX * 1.4) * 0.12,
-          phoneWorldPos.y * 0.92 + 1.18 * 0.08,
-          phoneWorldPos.z * 0.88 + (charZ + fwdZ * 1.4) * 0.12
-        ),
-      };
-    }
-
-    // Default: crisp third-person follow (keeps corridor & door signs legible with less sky gap)
-    const backDist = isPortrait ? 4.4 : 3.85;
-    const camY = isPortrait ? 2.95 : 2.68;
-    const anchor = new THREE.Vector3(charX, 1.72, charZ);
-    const desired = new THREE.Vector3(
-      charX - fwdX * backDist,
-      camY,
-      charZ - fwdZ * backDist
-    );
-    const t = raycastWalls(anchor.x, anchor.y, anchor.z, desired.x, desired.y, desired.z, this.walls, 0.32);
-    const safePos = new THREE.Vector3().lerpVectors(anchor, desired, Math.max(0.22, t - 0.06));
-    const look = new THREE.Vector3(charX + fwdX * 3.0, 1.44, charZ + fwdZ * 3.0);
-    return { pos: safePos, look };
+    // True first-person eye-height POV (zero third-person, zero lag, zero wall clipping)
+    const eyeY = 1.62 + headBob;
+    return {
+      pos: new THREE.Vector3(charX, eyeY, charZ),
+      look: new THREE.Vector3(charX + fwdX * 6.0, 1.56 + headBob * 0.5, charZ + fwdZ * 6.0),
+    };
   }
 
   update(
@@ -125,35 +90,25 @@ export class CameraRig {
     charX: number,
     charZ: number,
     charYaw: number,
-    phoneWorldPos: THREE.Vector3
+    phoneWorldPos: THREE.Vector3,
+    moveSpeed = 0
   ): void {
-    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos);
-    if (!this.initialized) {
+    if (moveSpeed > 0.15) {
+      this.bobPhase += dt * (5.2 + moveSpeed * 1.4);
+    }
+    const bobAmp = Math.min(1, moveSpeed / 2.2) * 0.022;
+    const headBob = Math.sin(this.bobPhase) * bobAmp;
+
+    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos, headBob);
+    if (!this.initialized || this.mode === "firstperson") {
+      // Direct lock in first person = zero drift, zero rubber-band lag
       this.currentPos.copy(pos);
       this.currentLook.copy(look);
       this.initialized = true;
     } else {
-      // Matched damping on position & look target eliminates rubber-banding / overshoot drift
-      const rate = this.mode === "shoulder" ? 13 : this.mode === "topdown" ? 9 : 11;
-      const k = Math.min(1, 1 - Math.exp(-dt * rate));
+      const k = Math.min(1, 1 - Math.exp(-dt * 9));
       this.currentPos.lerp(pos, k);
       this.currentLook.lerp(look, k);
-    }
-
-    // Secondary hard safety clamp on interpolated position so transitions never briefly clip walls
-    if (this.mode !== "topdown") {
-      const ax = charX;
-      const ay = 1.65;
-      const az = charZ;
-      const t = raycastWalls(ax, ay, az, this.currentPos.x, this.currentPos.y, this.currentPos.z, this.walls, 0.28);
-      if (t < 0.99) {
-        const s = Math.max(0.18, t - 0.04);
-        this.currentPos.set(
-          ax + (this.currentPos.x - ax) * s,
-          ay + (this.currentPos.y - ay) * s,
-          az + (this.currentPos.z - az) * s
-        );
-      }
     }
 
     this.camera.position.copy(this.currentPos);

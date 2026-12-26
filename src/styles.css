@@ -558,6 +558,15 @@ html, body {
   border-top: 1px solid var(--line);
   flex-shrink: 0;
 }
+.phone-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.phone-row-2 .btn-sm {
+  min-height: 34px;
+  padding: 5px 6px;
+}
 .phone-row-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -573,6 +582,7 @@ html, body {
     padding: 8px;
   }
   .phone-row-aspect { display: none; }
+  .phone-row-2 .btn-sm,
   .phone-row-3 .btn-sm { min-height: 40px; font-size: 13px; }
   .phone-tab { min-height: 38px; }
 }

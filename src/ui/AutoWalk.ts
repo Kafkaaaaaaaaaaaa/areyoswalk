@@ -56,10 +56,12 @@ export class AutoWalkController {
 
     this.elapsed += dt;
 
-    // Brief 1.6s opening glance at the phone before stepping off
-    if (this.elapsed < 1.6) {
-      cameraRig.setMode("shoulder");
-      cameraRig.setCinematic(null, null);
+    // Smooth first-person POV throughout Auto walk
+    cameraRig.setCinematic(null, null);
+    cameraRig.setMode("firstperson");
+
+    // Brief 0.9s opening pause before stepping off
+    if (this.elapsed < 0.9) {
       return { x: charX, z: charZ, yaw: charYaw, speed: 0, arrived: false };
     }
 
@@ -92,23 +94,6 @@ export class AutoWalkController {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       nyaw = charYaw + diff * (1 - Math.exp(-dt * 5.5));
-    }
-
-    // Cinematic camera cycle (keeps screen recordings varied & crisp!)
-    const walkT = this.elapsed - 1.6;
-    const cycle = walkT % 13.0;
-    if (cycle < 4.5) {
-      cameraRig.setCinematic(null, null);
-      cameraRig.setMode("follow");
-    } else if (cycle < 7.8) {
-      cameraRig.setCinematic(null, null);
-      cameraRig.setMode("shoulder");
-    } else if (cycle < 11.0) {
-      cameraRig.setCinematic(null, null);
-      cameraRig.setMode("topdown");
-    } else {
-      cameraRig.setCinematic(null, null);
-      cameraRig.setMode("follow");
     }
 
     void phoneWorldPos;
