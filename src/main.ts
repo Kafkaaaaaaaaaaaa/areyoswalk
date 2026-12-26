@@ -642,6 +642,11 @@ class AreyosWalkApp {
     this.routeToTarget(room, true);
   }
 
+  private isInsideRoom(x: number, z: number, room: RoomDef): boolean {
+    const b = room.bounds;
+    return x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
+  }
+
   private routeToTarget(room: RoomDef, closeModal: boolean): void {
     const route = this.navigator.computeRoute(this.activeStartNodeId, room);
     if (!route) {
@@ -650,6 +655,7 @@ class AreyosWalkApp {
     }
     this.currentRoute = route;
     this.routeVisual.setRoute(route);
+    this.routeVisual.setRevealed(this.isInsideRoom(this.charX, this.charZ, room));
     if (closeModal) this.mapModal.classList.add("hidden");
     this.introOverlay.classList.add("hidden");
     this.arrivedOverlay.classList.add("hidden");
@@ -805,6 +811,9 @@ class AreyosWalkApp {
         }
       }
 
+      if (this.currentRoute) {
+        this.routeVisual.setRevealed(this.isInsideRoom(this.charX, this.charZ, this.currentRoute.destination));
+      }
       if (this.currentRoute && !this.autoWalk.active) {
         const dRoute = this.navigator.distanceToRoute(this.charX, this.charZ, this.currentRoute);
         if (dRoute > 2.65 && this.offRouteCooldown <= 0) {
@@ -915,6 +924,9 @@ class AreyosWalkApp {
         if (opts.triggerArrive) this.handleArrival();
 
         this.character.root.visible = true;
+        if (this.currentRoute) {
+          this.routeVisual.setRevealed(this.isInsideRoom(this.charX, this.charZ, this.currentRoute.destination));
+        }
         this.character.root.position.set(this.charX, 0, this.charZ);
         this.character.root.rotation.y = this.charYaw;
         this.character.update(0.016, opts.phase === "walking" ? 3.2 : 0);
@@ -933,6 +945,7 @@ class AreyosWalkApp {
         roomCount: SEARCHABLE_DESTINATIONS.length,
         kioskCount: layout.qrKiosks?.length ?? 1,
         cam: this.cameraRig.mode,
+        pinVisible: this.routeVisual.visible,
         startNode: this.activeStartNodeId,
         startLabel: this.activeStartLabel,
         targetId: this.targetRoom?.id ?? null,

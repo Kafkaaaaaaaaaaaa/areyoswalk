@@ -3,8 +3,8 @@ import type { RouteResult } from "../types";
 
 /**
  * Shows ONLY the destination marker (floating pin + subtle expanding floor ring)
- * inside the target room. The blue route line lives strictly on the phone map —
- * never drawn along the 3D hospital floor — so players navigate by reading the map.
+ * once the walker actually enters the target room's bounds. The blue route line
+ * lives strictly on the phone map — never drawn along the 3D hospital floor.
  *
  * Reuses a single pin group across route changes and reroutes (zero GPU allocations / leaks).
  */
@@ -66,8 +66,16 @@ export class RouteVisual {
     this.group.add(this.pinGroup);
   }
 
+  public get visible(): boolean {
+    return this.pinGroup.visible;
+  }
+
   clear(): void {
     this.pinGroup.visible = false;
+  }
+
+  setRevealed(revealed: boolean): void {
+    this.pinGroup.visible = revealed;
   }
 
   setRoute(route: RouteResult | null): void {
@@ -77,7 +85,7 @@ export class RouteVisual {
     }
     const [dx, dz] = route.points[route.points.length - 1];
     this.pinGroup.position.set(dx, 0, dz);
-    this.pinGroup.visible = true;
+    this.pinGroup.visible = false;
   }
 
   update(timeSec: number): void {
