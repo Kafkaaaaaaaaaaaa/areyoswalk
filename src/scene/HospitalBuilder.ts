@@ -48,13 +48,57 @@ export class HospitalBuilder {
     const cx = (x0 + x1) * 0.5;
     const cz = (z0 + z1) * 0.5;
 
-    // 1. Subtle exterior studio apron so cutaway edges sit grounded
-    const apronMat = new THREE.MeshLambertMaterial({ color: 0xf4f4f6 });
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(floorW + 18, 0.25, floorD + 18), apronMat);
+    // 1. Soft sage courtyard lawn apron extending past camera bounds to the fog horizon
+    const apronMat = new THREE.MeshLambertMaterial({ color: 0xd9e6d5 });
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(floorW + 140, 0.25, floorD + 140), apronMat);
     apron.position.set(cx, -0.35, cz);
     this.group.add(apron);
 
-    // 2. Main hospital slab with subtle clean tile texture (1 tiny procedural canvas texture!)
+    // Exterior front stone walkway & landscaped garden beds flanking the South glass entrance
+    const walkwayMat = new THREE.MeshLambertMaterial({ color: 0xeee9df });
+    const walkway = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.08, 10.0), walkwayMat);
+    walkway.position.set(0, -0.19, layout.meta.bounds.z1 + 5.0);
+    this.group.add(walkway);
+
+    const lawnBedMat = new THREE.MeshLambertMaterial({ color: 0x76b078 });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5c44 });
+    const leafDark = new THREE.MeshLambertMaterial({ color: 0x4b8f55 });
+    const leafLight = new THREE.MeshLambertMaterial({ color: 0x67ad6e });
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xdad3c8 });
+    for (const bx of [-11.5, 11.5]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.14, 6.2), curbMat);
+      curb.position.set(bx, -0.16, layout.meta.bounds.z1 + 4.2);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.18, 5.6), lawnBedMat);
+      bed.position.set(bx, -0.15, layout.meta.bounds.z1 + 4.2);
+      this.group.add(curb, bed);
+    }
+    const treeSpots: Array<[number, number, number]> = [
+      [-8.5, layout.meta.bounds.z1 + 4.0, 1.0],
+      [-14.2, layout.meta.bounds.z1 + 4.4, 0.85],
+      [8.5, layout.meta.bounds.z1 + 4.0, 1.0],
+      [14.2, layout.meta.bounds.z1 + 4.4, 0.85],
+      [-48.0, -30.0, 1.1],
+      [-48.0, 0.0, 0.95],
+      [-48.0, 26.0, 1.05],
+      [48.0, -30.0, 1.1],
+      [48.0, 0.0, 0.95],
+      [48.0, 26.0, 1.05],
+    ];
+    for (const [tx, tz, sc] of treeSpots) {
+      const t = new THREE.Group();
+      t.position.set(tx, -0.1, tz);
+      t.scale.setScalar(sc);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.8, 7), trunkMat);
+      tr.position.y = 0.9;
+      const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 0), leafDark);
+      c1.position.y = 2.4;
+      const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), leafLight);
+      c2.position.set(0.6, 2.9, 0.35);
+      t.add(tr, c1, c2);
+      this.group.add(t);
+    }
+
+    // 2. Main hospital slab with subtle clean warm-white tile texture
     const tileTex = this.createTileTexture();
     tileTex.repeat.set(floorW / 4, floorD / 4);
     const floorMat = new THREE.MeshLambertMaterial({ map: tileTex });
@@ -63,8 +107,8 @@ export class HospitalBuilder {
     slab.position.set(cx, 0, cz);
     this.group.add(slab);
 
-    // 3. Corridor floor strips derived dynamically from layout.corridors (staggered slightly to prevent z-fighting)
-    const corrMat = new THREE.MeshLambertMaterial({ color: 0xe9edf3 });
+    // 3. Corridor floor strips derived dynamically from layout.corridors (warm stone neutral)
+    const corrMat = new THREE.MeshLambertMaterial({ color: 0xefede8 });
     const horizCorrs = layout.corridors.filter((c) => c.x1 - c.x0 > c.z1 - c.z0);
     const vertCorrs = layout.corridors.filter((c) => c.x1 - c.x0 <= c.z1 - c.z0);
     for (const c of horizCorrs) {
@@ -95,7 +139,35 @@ export class HospitalBuilder {
       this.group.add(s);
     }
 
-    // 4. Room floor tints (subtle neutral/light-blue shading)
+    // 4. Room floor tints + tasteful subtle interior rugs so every room pops from overhead
+    const rugPalette: Record<string, number> = {
+      emergency: 0xe8a49c,
+      reception: 0x9dbbec,
+      pharmacy: 0x94c7a9,
+      billing: 0xa2b6e6,
+      waiting: 0xd9c5ac,
+      washrooms: 0x96c9c7,
+      cafeteria: 0xe2b48b,
+      insurance: 0x9fb0e3,
+      pediatrics: 0x91c2ec,
+      lab: 0x8cc2cb,
+      lifts: 0x9cb4df,
+      "blood-bank": 0xdfa2ad,
+      cardiology: 0xdba5b4,
+      ecg: 0x8cc3c9,
+      icu: 0x96b6e6,
+      recovery: 0x96c7aa,
+      dental: 0x9cc7c7,
+      "opd-1": 0xa1c49d,
+      "opd-2": 0xb8aedb,
+      skin: 0xe0b2a2,
+      radiology: 0x8dbdd6,
+      dialysis: 0x8cc4bd,
+      physio: 0xa1c997,
+      ent: 0xb7acdb,
+      eye: 0x94c6b9,
+      records: 0xcebda9,
+    };
     for (const r of layout.rooms) {
       const rw = r.bounds.x1 - r.bounds.x0;
       const rd = r.bounds.z1 - r.bounds.z0;
@@ -107,13 +179,38 @@ export class HospitalBuilder {
       rm.rotation.x = -Math.PI / 2;
       rm.position.set((r.bounds.x0 + r.bounds.x1) * 0.5, 0.01, (r.bounds.z0 + r.bounds.z1) * 0.5);
       this.group.add(rm);
+
+      // Soft decorative department rug in room center (clearly distinguishes rooms from overhead!)
+      if (r.category !== "entrance" && r.id !== "pediatrics") {
+        const rugCol = rugPalette[r.id];
+        if (rugCol) {
+          const rug = new THREE.Mesh(
+            new THREE.PlaneGeometry(Math.min(5.8, rw * 0.56), Math.min(4.8, rd * 0.48)),
+            new THREE.MeshLambertMaterial({ color: rugCol, transparent: true, opacity: 0.42 })
+          );
+          rug.rotation.x = -Math.PI / 2;
+          rug.position.set((r.bounds.x0 + r.bounds.x1) * 0.5, 0.016, (r.bounds.z0 + r.bounds.z1) * 0.5);
+          this.group.add(rug);
+        }
+      }
+      // Playful concentric circular rug inside Pediatrics!
+      if (r.id === "pediatrics") {
+        const rcx = (r.bounds.x0 + r.bounds.x1) * 0.5;
+        const rcz = (r.bounds.z0 + r.bounds.z1) * 0.5;
+        for (const [rad, cHex, yOff] of [[2.8, 0x8fbbe8, 0.016], [1.9, 0xe79f96, 0.018], [1.0, 0x8ec49e, 0.02]] as const) {
+          const disc = new THREE.Mesh(new THREE.CircleGeometry(rad, 24), new THREE.MeshLambertMaterial({ color: cHex }));
+          disc.rotation.x = -Math.PI / 2;
+          disc.position.set(rcx, yOff, rcz);
+          this.group.add(disc);
+        }
+      }
     }
 
-    // 5. Walls + crisp baseboards + top trim (clean bright white & light grey hospital interior)
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfafbfd });
-    const outerMat = new THREE.MeshLambertMaterial({ color: 0xf0f3f7 });
-    const baseMat = new THREE.MeshLambertMaterial({ color: 0xcbd2dd });
-    const capMat = new THREE.MeshLambertMaterial({ color: 0xe0e4ec });
+    // 5. Walls + warm stone baseboards + warm birch top trim
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfcfaf6 });
+    const outerMat = new THREE.MeshLambertMaterial({ color: 0xefeae2 });
+    const baseMat = new THREE.MeshLambertMaterial({ color: 0xd0c6b8 });
+    const capMat = new THREE.MeshLambertMaterial({ color: 0xe2dad0 });
 
     for (const w of layout.walls) {
       const yBottom = w.y ?? 0;
@@ -175,13 +272,21 @@ export class HospitalBuilder {
     entBarR.position.x = gd.x + 0.22;
     this.group.add(entGlass, entMullion, entBarL, entBarR);
 
-    // 6. Readable door signs above every room doorway (shared materials for low overhead)
-    const jambMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d2 });
-    const dispPlateMat = new THREE.MeshLambertMaterial({ color: 0xcbd2dd });
+    // 6. Readable door signs above every room doorway (color-coded header bars per department!)
+    const jambMat = new THREE.MeshLambertMaterial({ color: 0xbfa992 });
+    const dispPlateMat = new THREE.MeshLambertMaterial({ color: 0xd5cec4 });
     const dispBodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const dispCapMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
+    const dispCapMat = new THREE.MeshLambertMaterial({ color: 0x2e8b99 });
+    const signColorFor = (r: FloorLayout["rooms"][number]): string => {
+      if (r.id === "emergency" || r.id === "blood-bank" || r.id === "cardiology") return "#D65A50";
+      if (r.category === "diagnostic") return "#2A828F";
+      if (r.category === "dining") return "#C86D4A";
+      if (r.id === "pharmacy" || r.id === "recovery" || r.id === "physio" || r.id === "opd-1") return "#3B8A66";
+      if (r.id === "opd-2" || r.id === "ent") return "#755E96";
+      return "#1854C8";
+    };
     for (const r of layout.rooms) {
-      const signGroup = this.createDoorSign(r.sign.text, r.category === "entrance");
+      const signGroup = this.createDoorSign(r.sign.text, r.category === "entrance", signColorFor(r));
       signGroup.position.set(r.sign.x, r.sign.y, r.sign.z);
       signGroup.rotation.y = r.sign.rotY;
       this.group.add(signGroup);
@@ -257,47 +362,46 @@ export class HospitalBuilder {
     ctx.fillRect(34, 34, 444, 292);
 
     if (style === 0) {
-      // "Horizon Blue" — layered geometric landscape
-      ctx.fillStyle = "#DCE7FF";
-      ctx.fillRect(34, 34, 444, 170);
-      ctx.fillStyle = "#1854C8";
-      ctx.beginPath(); ctx.arc(348, 122, 48, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#80AAFF";
-      ctx.beginPath(); ctx.moveTo(34, 250); ctx.lineTo(175, 136); ctx.lineTo(320, 250); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#0A0A0A";
-      ctx.beginPath(); ctx.moveTo(190, 290); ctx.lineTo(345, 168); ctx.lineTo(478, 290); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#4A4A4A";
+      // "Meadow Horizon" — sage hills, cobalt sun, terracotta ridge
+      ctx.fillStyle = "#DCEBF5";
+      ctx.fillRect(34, 34, 444, 175);
+      ctx.fillStyle = "#D65A50";
+      ctx.beginPath(); ctx.arc(348, 122, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#5B9E70";
+      ctx.beginPath(); ctx.moveTo(34, 260); ctx.lineTo(175, 138); ctx.lineTo(328, 260); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2A828F";
+      ctx.beginPath(); ctx.moveTo(190, 290); ctx.lineTo(352, 166); ctx.lineTo(478, 290); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#C97A57";
       ctx.fillRect(34, 270, 444, 56);
     } else if (style === 1) {
-      // "Three Arches" — bold Bauhaus hospital foyer print
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
-      ctx.fillStyle = "#1854C8";
+      // "Three Arches" — bold coral, teal & cobalt Bauhaus print
+      ctx.fillStyle = "#FAF7F2"; ctx.fillRect(34, 34, 444, 292);
+      ctx.fillStyle = "#D65A50";
       ctx.beginPath(); ctx.arc(130, 200, 62, Math.PI, 0); ctx.lineTo(192, 326); ctx.lineTo(68, 326); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#80AAFF";
+      ctx.fillStyle = "#3B8C66";
       ctx.beginPath(); ctx.arc(256, 150, 66, Math.PI, 0); ctx.lineTo(322, 326); ctx.lineTo(190, 326); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#0A0A0A";
+      ctx.fillStyle = "#1854C8";
       ctx.beginPath(); ctx.arc(382, 224, 60, Math.PI, 0); ctx.lineTo(442, 326); ctx.lineTo(322, 326); ctx.closePath(); ctx.fill();
     } else if (style === 2) {
-      // "Concentric Rings" — MRI / calm ripple study
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      // "Concentric Calm" — blush, sage, teal & cobalt ripples
+      ctx.fillStyle = "#FAF7F2"; ctx.fillRect(34, 34, 444, 292);
       const cx = 256, cy = 180;
-      [130, 98, 68, 40, 16].forEach((r, i) => {
-        ctx.fillStyle = i % 2 === 0 ? (i === 0 ? "#E8E8E8" : i === 2 ? "#80AAFF" : "#0A0A0A") : "#FFFFFF";
+      const cols = ["#DCEBF5", "#8AC4B8", "#D9756C", "#5B9E70", "#1854C8"];
+      [130, 98, 68, 40, 18].forEach((r, i) => {
+        ctx.fillStyle = cols[i];
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
       });
-      ctx.fillStyle = "#1854C8";
-      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
     } else if (style === 3) {
-      // "Grid Study" — architectural composition
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
-      ctx.fillStyle = "#1854C8"; ctx.fillRect(66, 62, 162, 236);
-      ctx.fillStyle = "#80AAFF"; ctx.fillRect(248, 62, 198, 108);
-      ctx.fillStyle = "#0A0A0A"; ctx.fillRect(248, 190, 92, 108);
-      ctx.fillStyle = "#CBD2DD"; ctx.fillRect(358, 190, 88, 108);
+      // "Color Blocks" — warm modern studio study (no gold/yellow)
+      ctx.fillStyle = "#FAF7F2"; ctx.fillRect(34, 34, 444, 292);
+      ctx.fillStyle = "#2A828F"; ctx.fillRect(66, 62, 162, 236);
+      ctx.fillStyle = "#C97A57"; ctx.fillRect(248, 62, 198, 108);
+      ctx.fillStyle = "#755E96"; ctx.fillRect(248, 190, 92, 108);
+      ctx.fillStyle = "#67AD6E"; ctx.fillRect(358, 190, 88, 108);
     } else if (style === 4) {
-      // "Quiet Waves" — minimal horizontal bands
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
-      const cols = ["#DCE7FF", "#80AAFF", "#1854C8", "#4A4A4A", "#0A0A0A"];
+      // "Coastal Waves" — vibrant calm horizontal bands
+      ctx.fillStyle = "#FAF7F2"; ctx.fillRect(34, 34, 444, 292);
+      const cols = ["#80AAFF", "#2A828F", "#5B9E70", "#C97A57", "#D65A50"];
       cols.forEach((col, i) => {
         ctx.strokeStyle = col;
         ctx.lineWidth = 18;
@@ -309,12 +413,12 @@ export class HospitalBuilder {
         ctx.stroke();
       });
     } else {
-      // "Diagonal Steps" — crisp monochrome & blue modernism
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(34, 34, 444, 292);
+      // "Botanical Steps" — sage, coral, plum & cobalt modernism
+      ctx.fillStyle = "#FAF7F2"; ctx.fillRect(34, 34, 444, 292);
       const stripes = [
-        [34, 250, 180, 76, "#0A0A0A"],
-        [134, 188, 220, 62, "#4A4A4A"],
-        [224, 126, 220, 62, "#80AAFF"],
+        [34, 250, 180, 76, "#755E96"],
+        [134, 188, 220, 62, "#3B8C66"],
+        [224, 126, 220, 62, "#D65A50"],
         [304, 64, 174, 62, "#1854C8"],
       ] as const;
       for (const [x, y, w, h, col] of stripes) {
@@ -336,7 +440,6 @@ export class HospitalBuilder {
     const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
     const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
-    const lineMat = new THREE.MeshLambertMaterial({ color: 0xe2e6ee });
     const blueMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
     const waterBottleMat = new THREE.MeshBasicMaterial({ color: 0xdce7ff, transparent: true, opacity: 0.78 });
     const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false });
@@ -400,18 +503,22 @@ export class HospitalBuilder {
       this.group.add(g);
     }
 
-    // 4. Slim corridor waiting benches tucked flush against spine walls
+    // 4. Slim warm oak corridor waiting benches tucked flush against spine walls
+    const oakMat = new THREE.MeshLambertMaterial({ color: 0xc99c72 });
+    const cushionMat = new THREE.MeshLambertMaterial({ color: 0x5c946e });
     for (const b of lm.corridorBenches) {
       const g = new THREE.Group();
       g.position.set(b.x, 0, b.z);
       g.rotation.y = b.rotY;
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.48), lineMat);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.48), oakMat);
       seat.position.y = 0.44;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.05, 0.4), cushionMat);
+      pad.position.y = 0.5;
       const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.42), slateMat);
       l1.position.set(-0.78, 0.21, 0);
       const l2 = l1.clone();
       l2.position.x = 0.78;
-      g.add(seat, l1, l2);
+      g.add(seat, pad, l1, l2);
       this.group.add(g);
     }
   }
@@ -435,7 +542,7 @@ export class HospitalBuilder {
     return tex;
   }
 
-  private createDoorSign(label: string, isEntrance: boolean): THREE.Group {
+  private createDoorSign(label: string, isEntrance: boolean, barHex = "#1854C8"): THREE.Group {
     const g = new THREE.Group();
     const w = 1.9;
     const h = 0.44;
@@ -451,9 +558,9 @@ export class HospitalBuilder {
     const ctx = c.getContext("2d")!;
     ctx.fillStyle = isEntrance ? "#1854C8" : "#FFFFFF";
     ctx.fillRect(0, 0, 512, 128);
-    ctx.fillStyle = "#1854C8";
-    ctx.fillRect(0, 0, 512, 14);
-    ctx.strokeStyle = "#E8E8E8";
+    ctx.fillStyle = isEntrance ? "#FFFFFF" : barHex;
+    ctx.fillRect(0, 0, 512, isEntrance ? 10 : 18);
+    ctx.strokeStyle = "#E4DED5";
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, 506, 122);
 
@@ -476,10 +583,20 @@ export class HospitalBuilder {
 
   private buildProps(layout: FloorLayout): void {
     const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
-    const inkMat = new THREE.MeshLambertMaterial({ color: 0x4a4a4a });
+    const slateMat = new THREE.MeshLambertMaterial({ color: 0x7b828e });
+    const inkMat = new THREE.MeshLambertMaterial({ color: 0x383e47 });
+    const oakMat = new THREE.MeshLambertMaterial({ color: 0xc99c72 });
+    const walnutMat = new THREE.MeshLambertMaterial({ color: 0x8a6443 });
+    const terraMat = new THREE.MeshLambertMaterial({ color: 0xc97b57 });
+    const soilMat = new THREE.MeshLambertMaterial({ color: 0x5c4636 });
+    const leafDark = new THREE.MeshLambertMaterial({ color: 0x4b9055 });
+    const leafLight = new THREE.MeshLambertMaterial({ color: 0x67ad6e });
     const blueMat = new THREE.MeshLambertMaterial({ color: 0x1854c8 });
-    const lineMat = new THREE.MeshLambertMaterial({ color: 0xe8e8e8 });
+    const coralMat = new THREE.MeshLambertMaterial({ color: 0xd65a50 });
+    const sageMat = new THREE.MeshLambertMaterial({ color: 0x4e9468 });
+    const tealMat = new THREE.MeshLambertMaterial({ color: 0x2e8b99 });
+    const lineMat = new THREE.MeshLambertMaterial({ color: 0xe6e2da });
+    const cushionCols = [0x5c946e, 0xd67465, 0x5c91cc];
 
     for (const p of layout.props) {
       const g = new THREE.Group();
@@ -491,33 +608,38 @@ export class HospitalBuilder {
         const d = p.d ?? 1.0;
         const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.95, d), whiteMat);
         base.position.y = 0.475;
-        const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.08, d + 0.14), lineMat);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.08, d + 0.14), oakMat);
         top.position.y = 0.99;
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d + 0.02), blueMat);
-        strip.position.y = 0.8;
+        // Color-code counter front strip by wing position
+        const stripMat = p.x < -18 ? coralMat : (p.z > 28 && p.x > 0 && p.x < 16) ? sageMat : p.x > 18 && p.z < 20 ? tealMat : blueMat;
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d + 0.025), stripMat);
+        strip.position.y = 0.78;
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(w + 0.5, d + 0.5),
-          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.08, depthWrite: false })
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.019;
         g.add(sh, base, top, strip);
       } else if (p.kind === "bench") {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.09, 0.65), lineMat);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.09, 0.65), oakMat);
         seat.position.y = 0.46;
-        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.56), slateMat);
+        const cCol = cushionCols[Math.abs(Math.round(p.x + p.z)) % cushionCols.length];
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.08, 0.56), new THREE.MeshLambertMaterial({ color: cCol }));
+        pad.position.y = 0.535;
+        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.56), walnutMat);
         leg1.position.set(-0.9, 0.22, 0);
         const leg2 = leg1.clone();
         leg2.position.x = 0.9;
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(2.45, 0.88),
-          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.08, depthWrite: false })
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.019;
-        g.add(sh, seat, leg1, leg2);
+        g.add(sh, seat, pad, leg1, leg2);
       } else if (p.kind === "desk") {
-        const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 1.0), whiteMat);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 1.0), oakMat);
         top.position.y = 0.76;
         const legL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.74, 0.9), slateMat);
         legL.position.set(-0.9, 0.37, 0);
@@ -525,15 +647,19 @@ export class HospitalBuilder {
         legR.position.x = 0.9;
         const screen = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.04), inkMat);
         screen.position.set(0, 1.06, -0.2);
+        // Cute tiny green desk planter brings warmth into every consultation room
+        const dPot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.14, 8), terraMat);
+        dPot.position.set(0.68, 0.86, 0.15);
+        const dLeaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), leafLight);
+        dLeaf.position.set(0.68, 0.99, 0.15);
         const sh = new THREE.Mesh(
           new THREE.PlaneGeometry(2.25, 1.2),
-          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.07, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.08, depthWrite: false })
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.019;
-        g.add(sh, top, legL, legR, screen);
+        g.add(sh, top, legL, legR, screen, dPot, dLeaf);
       } else if (p.kind === "liftDoor") {
-        // Staggered Z layers prevent any z-fighting when doors slide open/closed
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.38, 0.08), slateMat);
         frame.position.set(0, 1.19, 0.0);
         const interior = new THREE.Mesh(new THREE.BoxGeometry(1.92, 2.15, 0.02), new THREE.MeshBasicMaterial({ color: 0x1a1d22 }));
@@ -552,37 +678,83 @@ export class HospitalBuilder {
           phase: this.liftDoors.length * 0.48,
         });
       } else if (p.kind === "plant") {
-        // Architectural monochrome planter + subtle grounded contact shadow
+        // Lush layered green plant inside a warm terracotta pot
         const sh = new THREE.Mesh(
-          new THREE.CircleGeometry(0.38, 16),
-          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.09, depthWrite: false })
+          new THREE.CircleGeometry(0.42, 16),
+          new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.1, depthWrite: false })
         );
         sh.rotation.x = -Math.PI / 2;
         sh.position.y = 0.02;
-        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.46, 10), lineMat);
-        pot.position.y = 0.23;
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 6), slateMat);
-        stem.position.y = 0.65;
-        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
-        crown.position.y = 1.08;
-        g.add(sh, pot, stem, crown);
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.21, 0.48, 10), terraMat);
+        pot.position.y = 0.24;
+        const soil = new THREE.Mesh(new THREE.CircleGeometry(0.24, 10), soilMat);
+        soil.rotation.x = -Math.PI / 2;
+        soil.position.y = 0.485;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.56, 6), walnutMat);
+        stem.position.y = 0.68;
+        const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), leafDark);
+        crown1.position.y = 1.08;
+        const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), leafLight);
+        crown2.position.set(0.14, 1.24, 0.1);
+        g.add(sh, pot, soil, stem, crown1, crown2);
       }
 
       this.group.add(g);
     }
 
-    // Minimalist round cafe tables inside Cafeteria (driven from layout.landmarks!)
+    // Minimalist round oak cafe tables + colorful sage/terracotta chairs + tiny cups in Cafeteria
+    const chairCols = [sageMat, terraMat];
     for (const tbl of layout.landmarks?.cafeTables ?? []) {
       const t = new THREE.Group();
       t.position.set(tbl.x, 0, tbl.z);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 16), whiteMat);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.07, 16), oakMat);
       top.position.y = 0.74;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), slateMat);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 8), walnutMat);
       stem.position.y = 0.36;
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.05, 12), lineMat);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.05, 12), slateMat);
       foot.position.y = 0.025;
-      t.add(top, stem, foot);
+      const cup1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.09, 8), whiteMat);
+      cup1.position.set(-0.24, 0.82, 0.14);
+      const cup2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.09, 8), coralMat);
+      cup2.position.set(0.2, 0.82, -0.18);
+      t.add(top, stem, foot, cup1, cup2);
+      // 4 colorful cafe chairs tucked evenly around each table
+      [[0, -1.08], [0, 1.08], [-1.08, 0], [1.08, 0]].forEach(([cx, cz], idx) => {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), chairCols[idx % 2]);
+        ch.position.set(cx, 0.22, cz);
+        t.add(ch);
+      });
       this.group.add(t);
+    }
+
+    // Colorful patient care beds inside Emergency, Recovery, ICU Lobby & Dialysis (tucked safely clear of door nodes!)
+    const bedSpots: Array<{ x: number; z: number; rotY: number; blanket: number }> = [
+      { x: -20.2, z: 30.8, rotY: Math.PI / 2, blanket: 0xd96b64 },  // Emergency bay (clear of counter)
+      { x: 21.0, z: -12.8, rotY: Math.PI / 2, blanket: 0x5c946e },  // Recovery bed 1 (south wall)
+      { x: 25.0, z: -12.8, rotY: Math.PI / 2, blanket: 0x5c946e },  // Recovery bed 2 (south wall)
+      { x: -40.2, z: 3.6, rotY: Math.PI / 2, blanket: 0x2e8b99 },   // Dialysis bay 1 (clear of desk)
+      { x: -40.2, z: -3.6, rotY: Math.PI / 2, blanket: 0x2e8b99 },  // Dialysis bay 2 (clear of desk)
+      { x: 11.4, z: -13.2, rotY: Math.PI / 2, blanket: 0x4b89cf },  // ICU Lobby care bay
+    ];
+    for (const bd of bedSpots) {
+      const b = new THREE.Group();
+      b.position.set(bd.x, 0, bd.z);
+      b.rotation.y = bd.rotY;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 2.2), walnutMat);
+      frame.position.y = 0.21;
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.18, 2.08), whiteMat);
+      mattress.position.y = 0.5;
+      const blanket = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.14, 1.32),
+        new THREE.MeshLambertMaterial({ color: bd.blanket })
+      );
+      blanket.position.set(0, 0.55, 0.34);
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.38), lineMat);
+      pillow.position.set(0, 0.62, -0.74);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.85, 0.1), oakMat);
+      head.position.set(0, 0.425, -1.1);
+      b.add(frame, mattress, blanket, pillow, head);
+      this.group.add(b);
     }
   }
 

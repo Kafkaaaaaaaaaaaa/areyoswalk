@@ -3,9 +3,9 @@
 A lightweight 3D web demo showing how **areyos** works inside an expanded single-floor fictional hospital (**88 m × 68 m**, `5,984 m²`): scan any QR banner on a wall or pedestal, pick a starting point and destination, and walk from a clean overhead architectural view by reading the static phone map.
 
 - **Stack:** Vite + TypeScript + Three.js (static build, zero backend)
-- **Download budget:** `~630 KB` raw `dist/` (`~150 KB` gzipped JS/CSS/HTML + self-hosted Inter woff2 + SVG icon), well under 10 MB
-- **Scene footprint (headless Chrome check):** `28–896` draw calls, `236–11,008` triangles (including 8 ambient corridor walkers, 5 counter staff, 3 seated visitors, animated lifts, and corridor landmarks)
-- **Scale:** One expansive **5 × 4 corridor grid**, **26 searchable departments** (+ Main Entrance), **24 QR banners** (`1` Main Entrance pedestal + `23` wall banners across every wing, hall, and corner), **18 framed paintings**, **5 clocks**, **4 water coolers**, and **11 planters**
+- **Download budget:** `~633 KB` raw `dist/` (`~152 KB` gzipped JS/CSS/HTML + self-hosted Inter woff2 + SVG icon), well under 10 MB
+- **Scene footprint (headless Chrome check):** `299–345` draw calls, `3,398–4,232` triangles (including 10 ambient walkers, 6 counter staff, 5 seated visitors, courtyard garden trees, patient beds, cafe seating, rugs, animated lifts, and corridor landmarks)
+- **Scale & palette:** One expansive **5 × 4 corridor grid**, **26 searchable departments** (+ Main Entrance) with soft department-coded floor tints, rugs, color-coded door sign bars, warm oak furniture, terracotta greenery, **24 QR banners**, **18 vibrant gallery paintings**, **5 clocks**, **4 water coolers**, and **11 planters** (while keeping the `areyos` UI chrome strictly in brand blue `#1854C8` / `#80AAFF` / ink / white)
 - **Controls:**
   - `WASD` / Arrow keys on desktop (screen-aligned North/South/West/East matching the map)
   - Virtual joystick on touch screens

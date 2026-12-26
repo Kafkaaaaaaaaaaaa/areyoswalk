@@ -280,20 +280,20 @@ class AreyosWalkApp {
   private initScene(): void {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isTouch ? 1.5 : 2));
-    this.renderer.setClearColor(0xf7f8fa, 1);
+    this.renderer.setClearColor(0xe6eee6, 1);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xf7f8fa, 54, 130);
+    this.scene.fog = new THREE.Fog(0xe6eee6, 62, 145);
 
-    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 180);
+    this.camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 185);
 
-    // Bright, even daylight hospital interior lighting (fast on mid-range Android)
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xe8ecf2, 1.7);
+    // Warm sunlit daylight hospital diorama lighting (bright, lively, soft bounce)
+    const hemi = new THREE.HemisphereLight(0xf8fbff, 0xe8dfd0, 1.55);
     this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffffff, 1.05);
-    sun.position.set(18, 42, 28);
+    const sun = new THREE.DirectionalLight(0xfff5e6, 1.15);
+    sun.position.set(22, 46, 30);
     this.scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xeef3ff, 0.7);
+    const fill = new THREE.DirectionalLight(0xdcebff, 0.6);
     fill.position.set(-28, 22, -24);
     this.scene.add(fill);
 

@@ -445,7 +445,7 @@
       },
       "nodeId": "r_emergency",
       "landmark": "Emergency",
-      "floorTint": "#EEF3FC"
+      "floorTint": "#FBE9E7"
     },
     {
       "id": "reception",
@@ -482,7 +482,7 @@
       },
       "nodeId": "r_reception",
       "landmark": "Reception",
-      "floorTint": "#F4F6FA"
+      "floorTint": "#EAF1FD"
     },
     {
       "id": "pharmacy",
@@ -518,7 +518,7 @@
       },
       "nodeId": "r_pharmacy",
       "landmark": "Pharmacy",
-      "floorTint": "#F3F7FE"
+      "floorTint": "#E8F5EE"
     },
     {
       "id": "billing",
@@ -554,7 +554,7 @@
       },
       "nodeId": "r_billing",
       "landmark": "Billing",
-      "floorTint": "#F4F6FA"
+      "floorTint": "#EDF1FC"
     },
     {
       "id": "waiting",
@@ -591,7 +591,7 @@
       },
       "nodeId": "r_waiting",
       "landmark": "Waiting",
-      "floorTint": "#F5F7FA"
+      "floorTint": "#F5EFE6"
     },
     {
       "id": "washrooms",
@@ -626,7 +626,7 @@
       },
       "nodeId": "r_washrooms",
       "landmark": "Washrooms",
-      "floorTint": "#F2F4F7"
+      "floorTint": "#E5F3F2"
     },
     {
       "id": "cafeteria",
@@ -663,7 +663,7 @@
       },
       "nodeId": "r_cafeteria",
       "landmark": "Cafeteria",
-      "floorTint": "#F5F6F8"
+      "floorTint": "#FDEFE3"
     },
     {
       "id": "insurance",
@@ -699,7 +699,7 @@
       },
       "nodeId": "r_insurance",
       "landmark": "Insurance",
-      "floorTint": "#F4F6FA"
+      "floorTint": "#ECEFFB"
     },
     {
       "id": "pediatrics",
@@ -735,7 +735,7 @@
       },
       "nodeId": "r_pediatrics",
       "landmark": "Pediatrics",
-      "floorTint": "#F5F7FA"
+      "floorTint": "#EBF3FE"
     },
     {
       "id": "lab",
@@ -771,7 +771,7 @@
       },
       "nodeId": "r_lab",
       "landmark": "Lab",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#E6F3F6"
     },
     {
       "id": "lifts",
@@ -806,7 +806,7 @@
       },
       "nodeId": "r_lifts",
       "landmark": "Lifts",
-      "floorTint": "#EEF3FC"
+      "floorTint": "#E6EEFA"
     },
     {
       "id": "blood-bank",
@@ -842,7 +842,7 @@
       },
       "nodeId": "r_blood-bank",
       "landmark": "Blood Bank",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#FAECEF"
     },
     {
       "id": "cardiology",
@@ -877,7 +877,7 @@
       },
       "nodeId": "r_cardiology",
       "landmark": "Cardiology",
-      "floorTint": "#F3F7FE"
+      "floorTint": "#F8ECF0"
     },
     {
       "id": "ecg",
@@ -913,7 +913,7 @@
       },
       "nodeId": "r_ecg",
       "landmark": "ECG",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#E5F3F5"
     },
     {
       "id": "icu",
@@ -948,7 +948,7 @@
       },
       "nodeId": "r_icu",
       "landmark": "ICU Lobby",
-      "floorTint": "#EEF3FC"
+      "floorTint": "#E9F0FA"
     },
     {
       "id": "recovery",
@@ -984,7 +984,7 @@
       },
       "nodeId": "r_recovery",
       "landmark": "Recovery",
-      "floorTint": "#F5F7FA"
+      "floorTint": "#E9F5EE"
     },
     {
       "id": "dental",
@@ -1020,7 +1020,7 @@
       },
       "nodeId": "r_dental",
       "landmark": "Dental",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#EFF5F5"
     },
     {
       "id": "opd-1",
@@ -1056,7 +1056,7 @@
       },
       "nodeId": "r_opd-1",
       "landmark": "OPD 1",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#EDF4EC"
     },
     {
       "id": "opd-2",
@@ -1092,7 +1092,7 @@
       },
       "nodeId": "r_opd-2",
       "landmark": "OPD 2",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#F2EFF9"
     },
     {
       "id": "skin",
@@ -1128,7 +1128,7 @@
       },
       "nodeId": "r_skin",
       "landmark": "Skin",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#FBF0EC"
     },
     {
       "id": "radiology",
@@ -1166,7 +1166,7 @@
       },
       "nodeId": "r_radiology",
       "landmark": "Radiology",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#E7F2F7"
     },
     {
       "id": "dialysis",
@@ -1201,7 +1201,7 @@
       },
       "nodeId": "r_dialysis",
       "landmark": "Dialysis",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#E7F4F2"
     },
     {
       "id": "physio",
@@ -1237,7 +1237,7 @@
       },
       "nodeId": "r_physio",
       "landmark": "Physio",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#EEF6EB"
     },
     {
       "id": "ent",
@@ -1274,7 +1274,7 @@
       },
       "nodeId": "r_ent",
       "landmark": "ENT",
-      "floorTint": "#FFFFFF"
+      "floorTint": "#F1EFFA"
     },
     {
       "id": "eye",
@@ -1310,7 +1310,7 @@
       },
       "nodeId": "r_eye",
       "landmark": "Eye Clinic",
-      "floorTint": "#F3F6FB"
+      "floorTint": "#EAF5F2"
     },
     {
       "id": "records",
@@ -1346,7 +1346,7 @@
       },
       "nodeId": "r_records",
       "landmark": "Records",
-      "floorTint": "#F4F6FA"
+      "floorTint": "#F3EFE9"
     }
   ],
   "walls": [

@@ -16,11 +16,10 @@ interface PatrolWalker {
 }
 
 /**
- * Adds calm, lightweight life to the expanded single-floor hospital (88 m x 68 m)
- * while staying strictly inside the areyos monochrome + subtle blue palette:
- * - 8 ambient low-poly visitors & staff walking smooth corridor loops (soft bump collision)
- * - 5 standing counter staff (Emergency, Reception, Pharmacy, Billing, Insurance)
- * - 3 seated visitors (Waiting, Cafeteria, ICU Lobby)
+ * Adds lively, colorful life to the expanded single-floor hospital (88 m x 68 m):
+ * - 10 ambient low-poly visitors & staff walking smooth corridor loops (soft bump collision)
+ * - 6 standing counter staff in department-matched outfits (ER, Reception, Pharmacy, Billing, Insurance, Records)
+ * - 5 seated visitors across Waiting Lounge, Cafeteria, and ICU Lobby
  * - Gently cycling lift doors + indicator pulse
  * - Subtle scan pulse ring on the entrance QR pedestal while in intro phase
  */
@@ -51,8 +50,6 @@ export class LivingWorld {
   }
 
   private spawnPatrols(): void {
-    // Carefully offset lanes (x ± 0.9 / z ± 0.9) on the 5x4 corridor grid:
-    // x in {-32, -16, 0, 16, 32}, z in {-24, -8, 8, 24}
     const specs: Array<{
       waypoints: Array<[number, number]>;
       speed: number;
@@ -60,127 +57,68 @@ export class LivingWorld {
       jacket: number;
       trouser: number;
       hair: number;
+      skin: number;
       accent: number;
     }> = [
       {
-        // Central North-West loop (Lab / ECG / Hub)
-        waypoints: [
-          [-15.1, -8.9],
-          [-0.9, -8.9],
-          [-0.9, 7.1],
-          [-15.1, 7.1],
-        ],
-        speed: 1.45,
-        pauseDuration: 1.4,
-        jacket: 0xdce1e8,
-        trouser: 0x4a4a4a,
-        hair: 0x333333,
-        accent: 0x9a9a9a,
+        // Central North-West loop — warm terracotta sweater
+        waypoints: [[-15.1, -8.9], [-0.9, -8.9], [-0.9, 7.1], [-15.1, 7.1]],
+        speed: 1.45, pauseDuration: 1.4,
+        jacket: 0xc96f53, trouser: 0x3b4252, hair: 0x2c221d, skin: 0xe6be9a, accent: 0xffffff,
       },
       {
-        // Central East spine staff (white coat, blue badge)
-        waypoints: [
-          [16.85, -23.0],
-          [16.85, 23.0],
-          [15.15, 23.0],
-          [15.15, -23.0],
-        ],
-        speed: 1.75,
-        pauseDuration: 1.0,
-        jacket: 0xffffff,
-        trouser: 0x6b7280,
-        hair: 0x262626,
-        accent: 0x1854c8,
+        // Central East spine — doctor white coat, cobalt lanyard
+        waypoints: [[16.85, -23.0], [16.85, 23.0], [15.15, 23.0], [15.15, -23.0]],
+        speed: 1.75, pauseDuration: 1.0,
+        jacket: 0xffffff, trouser: 0x334155, hair: 0x1e1b18, skin: 0xc6936f, accent: 0x1854c8,
       },
       {
-        // South Lobby visitor passing Emergency, Reception, Pharmacy & Billing
-        waypoints: [
-          [-29.0, 24.9],
-          [29.0, 24.9],
-          [29.0, 23.1],
-          [-29.0, 23.1],
-        ],
-        speed: 1.35,
-        pauseDuration: 1.8,
-        jacket: 0xe6e9ee,
-        trouser: 0x3a3d42,
-        hair: 0x404040,
-        accent: 0x9a9a9a,
+        // South Lobby — sage cardigan visitor
+        waypoints: [[-29.0, 24.9], [29.0, 24.9], [29.0, 23.1], [-29.0, 23.1]],
+        speed: 1.35, pauseDuration: 1.8,
+        jacket: 0x5c946e, trouser: 0x3a3d42, hair: 0x3d2a1f, skin: 0xf0d2b6, accent: 0xeaf5ee,
       },
       {
-        // Mid-South East loop (Lifts / Cafeteria / Blood Bank)
-        waypoints: [
-          [0.9, 8.9],
-          [31.0, 8.9],
-          [31.0, 7.1],
-          [0.9, 7.1],
-        ],
-        speed: 1.5,
-        pauseDuration: 1.5,
-        jacket: 0xcbd2dd,
-        trouser: 0x4a4a4a,
-        hair: 0x262626,
-        accent: 0x4a4a4a,
+        // Mid-South East — teal scrubs nurse
+        waypoints: [[0.9, 8.9], [31.0, 8.9], [31.0, 7.1], [0.9, 7.1]],
+        speed: 1.5, pauseDuration: 1.5,
+        jacket: 0x2e8b99, trouser: 0x246d78, hair: 0x26201d, skin: 0xb9825c, accent: 0xffffff,
       },
       {
-        // North Wing Hall nurse/staff loop
-        waypoints: [
-          [-29.0, -24.9],
-          [29.0, -24.9],
-          [29.0, -23.1],
-          [-29.0, -23.1],
-        ],
-        speed: 1.65,
-        pauseDuration: 1.2,
-        jacket: 0xf4f6f9,
-        trouser: 0x4a4a4a,
-        hair: 0x1f1f1f,
-        accent: 0x1854c8,
+        // North Wing Hall — soft coral-rose jacket
+        waypoints: [[-29.0, -24.9], [29.0, -24.9], [29.0, -23.1], [-29.0, -23.1]],
+        speed: 1.65, pauseDuration: 1.2,
+        jacket: 0xd96b64, trouser: 0x384152, hair: 0x1f1916, skin: 0xe8c4a4, accent: 0xfbe9e7,
       },
       {
-        // Far West Hall (Radiology / Dialysis / Physio)
-        waypoints: [
-          [-32.9, -22.0],
-          [-32.9, 22.0],
-          [-31.1, 22.0],
-          [-31.1, -22.0],
-        ],
-        speed: 1.4,
-        pauseDuration: 1.6,
-        jacket: 0xffffff,
-        trouser: 0x4a4a4a,
-        hair: 0x2f2f2f,
-        accent: 0x1854c8,
+        // Far West Hall — doctor white coat, teal lanyard
+        waypoints: [[-32.9, -22.0], [-32.9, 22.0], [-31.1, 22.0], [-31.1, -22.0]],
+        speed: 1.4, pauseDuration: 1.6,
+        jacket: 0xfcfbf8, trouser: 0x475569, hair: 0x4a3324, skin: 0xdfa982, accent: 0x2e8b99,
       },
       {
-        // Far East Hall (ENT / Eye Clinic / Records)
-        waypoints: [
-          [32.9, 22.0],
-          [32.9, -22.0],
-          [31.1, -22.0],
-          [31.1, 22.0],
-        ],
-        speed: 1.55,
-        pauseDuration: 1.3,
-        jacket: 0xe2e6ee,
-        trouser: 0x4a4a4a,
-        hair: 0x262626,
-        accent: 0x9a9a9a,
+        // Far East Hall — dusty plum vest visitor
+        waypoints: [[32.9, 22.0], [32.9, -22.0], [31.1, -22.0], [31.1, 22.0]],
+        speed: 1.55, pauseDuration: 1.3,
+        jacket: 0x7c6089, trouser: 0x333945, hair: 0x231b17, skin: 0xf0cfb3, accent: 0xeae5f0,
       },
       {
-        // Mid-North West-East visitor
-        waypoints: [
-          [-30.5, -7.1],
-          [15.0, -7.1],
-          [15.0, -8.9],
-          [-30.5, -8.9],
-        ],
-        speed: 1.3,
-        pauseDuration: 2.0,
-        jacket: 0xdce7ff,
-        trouser: 0x3a3d42,
-        hair: 0x333333,
-        accent: 0x4a4a4a,
+        // Mid-North West-East — sky-blue shirt visitor
+        waypoints: [[-30.5, -7.1], [15.0, -7.1], [15.0, -8.9], [-30.5, -8.9]],
+        speed: 1.3, pauseDuration: 2.0,
+        jacket: 0x5c91cc, trouser: 0x3b4252, hair: 0x2b221e, skin: 0xcf9b74, accent: 0xeaf1fd,
+      },
+      {
+        // West Spine — mint nurse scrubs
+        waypoints: [[-16.85, 22.0], [-16.85, -22.0], [-15.15, -22.0], [-15.15, 22.0]],
+        speed: 1.6, pauseDuration: 1.1,
+        jacket: 0x459474, trouser: 0x34755a, hair: 0x1d1917, skin: 0xab7754, accent: 0xffffff,
+      },
+      {
+        // Central Spine stroll — navy coat visitor
+        waypoints: [[0.85, 23.0], [0.85, -23.0], [-0.85, -23.0], [-0.85, 23.0]],
+        speed: 1.5, pauseDuration: 1.4,
+        jacket: 0x3c527a, trouser: 0x2d3340, hair: 0x3b2c22, skin: 0xecc9ac, accent: 0x80aaff,
       },
     ];
 
@@ -189,6 +127,7 @@ export class LivingWorld {
         jacketColor: s.jacket,
         trouserColor: s.trouser,
         hairColor: s.hair,
+        skinColor: s.skin,
         accentColor: s.accent,
         hasBackpack: false,
         hasPhone: false,
@@ -215,19 +154,24 @@ export class LivingWorld {
   }
 
   private spawnInhabitants(): void {
-    // Stationary staff behind room counters (matched to generate-hospital.py counter coordinates)
-    const counterStaff: Array<{ x: number; z: number; yaw: number; phase: number; accent: number }> = [
-      { x: -24.0, z: 32.7, yaw: Math.PI, phase: 0.4, accent: 0x1854c8 },  // Emergency
-      { x: -8.0, z: 32.7, yaw: Math.PI, phase: 0.0, accent: 0x1854c8 },   // Reception
-      { x: 8.0, z: 32.7, yaw: Math.PI, phase: 1.7, accent: 0x1854c8 },    // Pharmacy
-      { x: 24.0, z: 32.7, yaw: Math.PI, phase: 2.5, accent: 0x4a4a4a },   // Billing
-      { x: 24.0, z: 11.2, yaw: 0.0, phase: 3.1, accent: 0x4a4a4a },       // Insurance
+    // Stationary staff behind room counters (color-coded to each department)
+    const counterStaff: Array<{
+      x: number; z: number; yaw: number; phase: number;
+      jacket: number; trouser: number; skin: number; hair: number; accent: number;
+    }> = [
+      { x: -24.0, z: 32.7, yaw: Math.PI, phase: 0.4, jacket: 0xd65a50, trouser: 0x384152, skin: 0xe6be9a, hair: 0x231b17, accent: 0xffffff }, // Emergency
+      { x: -8.0, z: 32.7, yaw: Math.PI, phase: 0.0, jacket: 0xffffff, trouser: 0x334155, skin: 0xd6a17a, hair: 0x1e1815, accent: 0x1854c8 },  // Reception
+      { x: 8.0, z: 32.7, yaw: Math.PI, phase: 1.7, jacket: 0x3b8c66, trouser: 0x2f6f51, skin: 0xf0cfb3, hair: 0x3a2a20, accent: 0xffffff },   // Pharmacy
+      { x: 24.0, z: 32.7, yaw: Math.PI, phase: 2.5, jacket: 0x3b588c, trouser: 0x2f3542, skin: 0xbe8862, hair: 0x221b18, accent: 0xeaf1fd },  // Billing
+      { x: 24.0, z: 11.2, yaw: 0.0, phase: 3.1, jacket: 0x2e8b99, trouser: 0x256973, skin: 0xe8c4a4, hair: 0x2e231d, accent: 0xffffff },      // Insurance
+      { x: 41.4, z: 16.0, yaw: -Math.PI / 2, phase: 1.2, jacket: 0x7c6089, trouser: 0x363b47, skin: 0xcf9b74, hair: 0x1e1a18, accent: 0xffffff }, // Records
     ];
     for (const st of counterStaff) {
       const c = new Character(null, {
-        jacketColor: 0xffffff,
-        trouserColor: 0x4a4a4a,
-        hairColor: 0x262626,
+        jacketColor: st.jacket,
+        trouserColor: st.trouser,
+        hairColor: st.hair,
+        skinColor: st.skin,
         accentColor: st.accent,
         hasBackpack: false,
         hasPhone: false,
@@ -239,18 +183,23 @@ export class LivingWorld {
       this.staff.push({ char: c, phase: st.phase });
     }
 
-    // Three seated visitors on room benches (Waiting, Cafeteria, ICU Lobby)
-    const seated: Array<{ x: number; z: number; yaw: number; jacket: number; phase: number }> = [
-      { x: -25.8, z: 14.0, yaw: 0.0, jacket: 0xdce1e8, phase: 0.8 },     // Waiting Lounge
-      { x: 6.2, z: 18.0, yaw: Math.PI, jacket: 0xcbd2dd, phase: 2.3 },   // Cafeteria
-      { x: 6.2, z: -18.0, yaw: 0.0, jacket: 0xe6e9ee, phase: 1.4 },      // ICU Lobby
+    // Five seated visitors on benches in colorful everyday outfits
+    const seated: Array<{
+      x: number; z: number; yaw: number; jacket: number; trouser: number; skin: number; hair: number; phase: number;
+    }> = [
+      { x: -25.8, z: 14.0, yaw: 0.0, jacket: 0xc97457, trouser: 0x3b4252, skin: 0xe6be9a, hair: 0x2a201b, phase: 0.8 },      // Waiting Lounge
+      { x: -22.2, z: 14.0, yaw: 0.0, jacket: 0x5c91cc, trouser: 0x334155, skin: 0xbe8862, hair: 0x1d1816, phase: 1.9 },      // Waiting Lounge
+      { x: 6.2, z: 18.0, yaw: Math.PI, jacket: 0x5c946e, trouser: 0x3a3d42, skin: 0xf0cfb3, hair: 0x3d2a1f, phase: 2.3 },    // Cafeteria
+      { x: 9.8, z: 18.0, yaw: Math.PI, jacket: 0xd96b64, trouser: 0x333945, skin: 0xcf9b74, hair: 0x221b18, phase: 0.3 },    // Cafeteria
+      { x: 6.2, z: -18.0, yaw: 0.0, jacket: 0x7c6089, trouser: 0x384152, skin: 0xe8c4a4, hair: 0x2b211c, phase: 1.4 },       // ICU Lobby
     ];
     for (const se of seated) {
       const c = new Character(null, {
         jacketColor: se.jacket,
-        trouserColor: 0x3a3d42,
-        hairColor: 0x2f2f2f,
-        accentColor: 0x9a9a9a,
+        trouserColor: se.trouser,
+        hairColor: se.hair,
+        skinColor: se.skin,
+        accentColor: 0xffffff,
         hasBackpack: false,
         hasPhone: false,
       });
@@ -269,9 +218,6 @@ export class LivingWorld {
     }
   }
 
-  /**
-   * Soft personal-space push-out so player glides past ambient corridor walkers instead of ghosting through.
-   */
   resolvePlayerPush(playerX: number, playerZ: number, playerRadius: number): { x: number; z: number } {
     let px = playerX;
     let pz = playerZ;

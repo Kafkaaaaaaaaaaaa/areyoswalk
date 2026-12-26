@@ -100,20 +100,20 @@ export class PhoneMapRenderer {
 
     const toPx = (wx: number, wz: number): [number, number] => [ox + wx * scale, oy + wz * scale];
 
-    // Corridors background
-    ctx.fillStyle = "#F2F4F7";
+    // Corridors background (warm light neutral)
+    ctx.fillStyle = "#F4F3EF";
     for (const c of this.layout.corridors) {
       const [x0, y0] = toPx(c.x0, c.z0);
       const [x1, y1] = toPx(c.x1, c.z1);
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     }
 
-    // Room fills & subtle borders
+    // Room fills (mirrors each room's soft pastel color tint from 3D world while keeping route unmistakable!)
     for (const r of this.layout.rooms) {
       const [x0, y0] = toPx(r.bounds.x0, r.bounds.z0);
       const [x1, y1] = toPx(r.bounds.x1, r.bounds.z1);
       const isDest = route?.destination.id === r.id;
-      ctx.fillStyle = isDest ? "#EAF1FF" : "#FFFFFF";
+      ctx.fillStyle = isDest ? "#DCE9FF" : r.floorTint || "#FFFFFF";
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     }
 

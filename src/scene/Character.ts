@@ -22,7 +22,9 @@ export interface CharacterStyle {
   jacketColor?: number;
   trouserColor?: number;
   hairColor?: number;
+  skinColor?: number;
   accentColor?: number;
+  packColor?: number;
   hasBackpack?: boolean;
   hasPhone?: boolean;
 }
@@ -62,13 +64,13 @@ export class Character {
   private tmpPhonePos = new THREE.Vector3();
 
   constructor(phoneTexture: THREE.CanvasTexture | null, style: CharacterStyle = {}) {
-    const jacketMat = new THREE.MeshLambertMaterial({ color: style.jacketColor ?? 0xffffff });
-    const trouserMat = new THREE.MeshLambertMaterial({ color: style.trouserColor ?? 0x4a4a4a });
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0xd6dbe4 });
-    const hairMat = new THREE.MeshLambertMaterial({ color: style.hairColor ?? 0x262626 });
-    const brandMat = new THREE.MeshLambertMaterial({ color: style.accentColor ?? 0x1854c8 });
-    const shoeMat = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
-    const slateMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
+    const jacketMat = new THREE.MeshLambertMaterial({ color: style.jacketColor ?? 0x1854c8 });
+    const trouserMat = new THREE.MeshLambertMaterial({ color: style.trouserColor ?? 0x384152 });
+    const skinMat = new THREE.MeshLambertMaterial({ color: style.skinColor ?? 0xe8c4a4 });
+    const hairMat = new THREE.MeshLambertMaterial({ color: style.hairColor ?? 0x2c221d });
+    const brandMat = new THREE.MeshLambertMaterial({ color: style.accentColor ?? 0xffffff });
+    const shoeMat = new THREE.MeshLambertMaterial({ color: 0x1f242d });
+    const packMat = new THREE.MeshLambertMaterial({ color: style.packColor ?? 0xf4f6fa });
     const hasBackpack = style.hasBackpack ?? true;
     const hasPhone = (style.hasPhone ?? true) && phoneTexture !== null;
     this.lookAtPhoneWeight = hasPhone ? 1.0 : 0.0;
@@ -156,7 +158,7 @@ export class Character {
 
     // Backpack (crisp light-grey detail that reads cleanly from 3rd-person follow on player)
     if (hasBackpack) {
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.12), slateMat);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.12), packMat);
       pack.position.set(0, 0.04, -0.17);
       this.chest.add(pack);
       const packTab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.02), brandMat);
