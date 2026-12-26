@@ -304,6 +304,7 @@ html, body {
 }
 .dock-action-btn {
   width: 100%;
+  max-width: 100%;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -315,6 +316,8 @@ html, body {
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dock-action-btn:hover {
   background: var(--brand);
@@ -594,6 +597,67 @@ html, body {
 .phone-body-places {
   gap: 8px;
 }
+.route-planner {
+  display: grid;
+  grid-template-columns: 1fr 38px;
+  gap: 6px;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+.planner-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.planner-field {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.planner-field.active {
+  border-color: var(--brand);
+  background: #F4F7FC;
+}
+.pf-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+  width: 34px;
+  flex-shrink: 0;
+}
+.pf-val {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.swap-btn {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.swap-btn:hover { border-color: var(--brand); color: var(--brand); }
 .phone-body-places .dest-list {
   flex: 1;
   max-height: none;

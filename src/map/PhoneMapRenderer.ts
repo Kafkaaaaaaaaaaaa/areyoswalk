@@ -40,7 +40,8 @@ export class PhoneMapRenderer {
     route: RouteResult | null,
     instruction: string,
     force = false,
-    nowMs = performance.now()
+    nowMs = performance.now(),
+    originNodeId?: string
   ): boolean {
     // Static QR map: no live tracking dot, so redraw only when needed (~4 Hz max if forced)
     if (!force && this.lastDrawTime > 0 && nowMs - this.lastDrawTime < 250) return false;
@@ -192,17 +193,17 @@ export class PhoneMapRenderer {
       ctx.strokeRect(px - 4.5, py - 4.5, 9, 9);
     }
 
-    // QR kiosk markers (matching every real 3D kiosk on this floor)
+    // QR banner markers (matching every real 3D QR kiosk/banner on this floor)
     const kiosks = this.layout.qrKiosks && this.layout.qrKiosks.length > 0 ? this.layout.qrKiosks : [this.layout.qrPoster];
     for (const k of kiosks) {
       const [kx, ky] = toPx(k.x, k.z);
       ctx.fillStyle = "#FFFFFF";
       ctx.strokeStyle = "#0A0A0A";
-      ctx.lineWidth = 2;
-      ctx.fillRect(kx - 6, ky - 6, 12, 12);
-      ctx.strokeRect(kx - 6, ky - 6, 12, 12);
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(kx - 5, ky - 5, 10, 10);
+      ctx.strokeRect(kx - 5, ky - 5, 10, 10);
       ctx.fillStyle = "#1854C8";
-      ctx.fillRect(kx - 2.5, ky - 2.5, 5, 5);
+      ctx.fillRect(kx - 2, ky - 2, 4, 4);
     }
 
     // Fixed A* route line from QR start point -> destination (never moves; no live player pointer)
@@ -247,8 +248,9 @@ export class PhoneMapRenderer {
       ctx.arc(dpx, dpy, 4.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Even before choosing a destination, clearly mark the QR Start point
-      const startNode = this.layout.graph.nodes.find((n) => n.id === this.layout.meta.startNodeId);
+      // Even before choosing a destination, clearly mark the QR / chosen Start point
+      const lookupId = originNodeId || this.layout.meta.startNodeId;
+      const startNode = this.layout.graph.nodes.find((n) => n.id === lookupId);
       if (startNode) {
         const [spx, spy] = toPx(startNode.x, startNode.z);
         ctx.fillStyle = "#FFFFFF";
