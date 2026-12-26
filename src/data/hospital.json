@@ -1,0 +1,1884 @@
+{
+  "meta": {
+    "venueName": "Hospital \u00b7 Ground Floor",
+    "floorLabel": "Ground floor",
+    "version": 1,
+    "bounds": {
+      "x0": -28.0,
+      "z0": -22.0,
+      "x1": 28.0,
+      "z1": 22.0
+    },
+    "wallHeight": 2.85,
+    "playerRadius": 0.36,
+    "startNodeId": "n_entrance",
+    "startYaw": 3.1416
+  },
+  "qrPoster": {
+    "x": 1.62,
+    "y": 0.0,
+    "z": 16.9,
+    "rotY": -0.5937,
+    "width": 0.92,
+    "height": 1.32,
+    "standNodeId": "n_entrance"
+  },
+  "corridors": [
+    {
+      "x0": -18.0,
+      "z0": -14.0,
+      "x1": 18.0,
+      "z1": -10.0
+    },
+    {
+      "x0": -18.0,
+      "z0": -2.0,
+      "x1": 18.0,
+      "z1": 2.0
+    },
+    {
+      "x0": -18.0,
+      "z0": 10.0,
+      "x1": 18.0,
+      "z1": 14.0
+    },
+    {
+      "x0": -18.0,
+      "z0": -14.0,
+      "x1": -14.0,
+      "z1": 14.0
+    },
+    {
+      "x0": -2.0,
+      "z0": -14.0,
+      "x1": 2.0,
+      "z1": 21.8
+    },
+    {
+      "x0": 14.0,
+      "z0": -14.0,
+      "x1": 18.0,
+      "z1": 14.0
+    }
+  ],
+  "rooms": [
+    {
+      "id": "entrance",
+      "name": "Main Entrance",
+      "shortLabel": "Entrance",
+      "category": "entrance",
+      "aliases": [
+        "start",
+        "gate",
+        "entry",
+        "lobby"
+      ],
+      "searchable": false,
+      "bounds": {
+        "x0": -2.0,
+        "z0": 14.0,
+        "x1": 2.0,
+        "z1": 21.8
+      },
+      "door": {
+        "x": 0.0,
+        "z": 21.8,
+        "nx": 0.0,
+        "nz": -1.0,
+        "width": 4.0
+      },
+      "sign": {
+        "x": 0.0,
+        "y": 2.55,
+        "z": 21.55,
+        "rotY": 3.141592653589793,
+        "text": "Entrance"
+      },
+      "nodeId": "n_entrance",
+      "landmark": "Main Entrance",
+      "floorTint": "#F0F5FF"
+    },
+    {
+      "id": "reception",
+      "name": "Reception",
+      "shortLabel": "Reception",
+      "category": "front",
+      "aliases": [
+        "desk",
+        "help",
+        "front desk",
+        "enquiry",
+        "registration"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -14.0,
+        "z0": 14.0,
+        "x1": -2.0,
+        "z1": 21.8
+      },
+      "door": {
+        "x": -7.0,
+        "z": 14.0,
+        "nx": 0.0,
+        "nz": -1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -7.0,
+        "y": 2.52,
+        "z": 13.82,
+        "rotY": 3.1416,
+        "text": "Reception"
+      },
+      "nodeId": "r_reception",
+      "landmark": "Reception",
+      "floorTint": "#F4F6FA"
+    },
+    {
+      "id": "pharmacy",
+      "name": "Pharmacy",
+      "shortLabel": "Pharmacy",
+      "category": "care",
+      "aliases": [
+        "medicine",
+        "chemist",
+        "tablets",
+        "drugs"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 2.0,
+        "z0": 14.0,
+        "x1": 14.0,
+        "z1": 21.8
+      },
+      "door": {
+        "x": 7.0,
+        "z": 14.0,
+        "nx": 0.0,
+        "nz": -1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 7.0,
+        "y": 2.52,
+        "z": 13.82,
+        "rotY": 3.1416,
+        "text": "Pharmacy"
+      },
+      "nodeId": "r_pharmacy",
+      "landmark": "Pharmacy",
+      "floorTint": "#F3F7FE"
+    },
+    {
+      "id": "washrooms",
+      "name": "Washrooms",
+      "shortLabel": "Washrooms",
+      "category": "utility",
+      "aliases": [
+        "toilet",
+        "restroom",
+        "wc"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -14.0,
+        "z0": 2.0,
+        "x1": -2.0,
+        "z1": 10.0
+      },
+      "door": {
+        "x": -8.0,
+        "z": 2.0,
+        "nx": 0.0,
+        "nz": -1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -8.0,
+        "y": 2.52,
+        "z": 1.82,
+        "rotY": 3.1416,
+        "text": "Washrooms"
+      },
+      "nodeId": "r_washrooms",
+      "landmark": "Washrooms",
+      "floorTint": "#F2F4F7"
+    },
+    {
+      "id": "cafeteria",
+      "name": "Cafeteria",
+      "shortLabel": "Cafeteria",
+      "category": "dining",
+      "aliases": [
+        "canteen",
+        "food",
+        "tea",
+        "coffee",
+        "snacks"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 2.0,
+        "z0": 2.0,
+        "x1": 14.0,
+        "z1": 10.0
+      },
+      "door": {
+        "x": 8.0,
+        "z": 2.0,
+        "nx": 0.0,
+        "nz": -1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 8.0,
+        "y": 2.52,
+        "z": 1.82,
+        "rotY": 3.1416,
+        "text": "Cafeteria"
+      },
+      "nodeId": "r_cafeteria",
+      "landmark": "Cafeteria",
+      "floorTint": "#F5F6F8"
+    },
+    {
+      "id": "lab",
+      "name": "Pathology Lab",
+      "shortLabel": "Lab",
+      "category": "diagnostic",
+      "aliases": [
+        "lab",
+        "blood test",
+        "pathology",
+        "sample"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -14.0,
+        "z0": -10.0,
+        "x1": -2.0,
+        "z1": -2.0
+      },
+      "door": {
+        "x": -8.0,
+        "z": -2.0,
+        "nx": 0.0,
+        "nz": 1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -8.0,
+        "y": 2.52,
+        "z": -1.82,
+        "rotY": 0.0,
+        "text": "Lab"
+      },
+      "nodeId": "r_lab",
+      "landmark": "Lab",
+      "floorTint": "#F3F6FB"
+    },
+    {
+      "id": "lifts",
+      "name": "Lifts",
+      "shortLabel": "Lifts",
+      "category": "utility",
+      "aliases": [
+        "elevator",
+        "lift",
+        "stairs",
+        "upper floor"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 2.0,
+        "z0": -10.0,
+        "x1": 14.0,
+        "z1": -2.0
+      },
+      "door": {
+        "x": 8.0,
+        "z": -2.0,
+        "nx": 0.0,
+        "nz": 1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 8.0,
+        "y": 2.52,
+        "z": -1.82,
+        "rotY": 0.0,
+        "text": "Lifts"
+      },
+      "nodeId": "r_lifts",
+      "landmark": "Lifts",
+      "floorTint": "#EEF3FC"
+    },
+    {
+      "id": "opd-1",
+      "name": "OPD 1 \u00b7 General",
+      "shortLabel": "OPD 1",
+      "category": "care",
+      "aliases": [
+        "opd",
+        "general medicine",
+        "doctor",
+        "room 1"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -14.0,
+        "z0": -21.8,
+        "x1": -2.0,
+        "z1": -14.0
+      },
+      "door": {
+        "x": -8.0,
+        "z": -14.0,
+        "nx": 0.0,
+        "nz": 1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -8.0,
+        "y": 2.52,
+        "z": -13.82,
+        "rotY": 0.0,
+        "text": "OPD 1"
+      },
+      "nodeId": "r_opd-1",
+      "landmark": "OPD 1",
+      "floorTint": "#FFFFFF"
+    },
+    {
+      "id": "opd-2",
+      "name": "OPD 2 \u00b7 Ortho",
+      "shortLabel": "OPD 2",
+      "category": "care",
+      "aliases": [
+        "opd",
+        "orthopaedics",
+        "bone",
+        "room 2"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 2.0,
+        "z0": -21.8,
+        "x1": 14.0,
+        "z1": -14.0
+      },
+      "door": {
+        "x": 8.0,
+        "z": -14.0,
+        "nx": 0.0,
+        "nz": 1.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 8.0,
+        "y": 2.52,
+        "z": -13.82,
+        "rotY": 0.0,
+        "text": "OPD 2"
+      },
+      "nodeId": "r_opd-2",
+      "landmark": "OPD 2",
+      "floorTint": "#FFFFFF"
+    },
+    {
+      "id": "radiology",
+      "name": "Radiology & MRI",
+      "shortLabel": "Radiology",
+      "category": "diagnostic",
+      "aliases": [
+        "radiology",
+        "xray",
+        "x-ray",
+        "mri",
+        "ct",
+        "scan"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -27.8,
+        "z0": -14.0,
+        "x1": -18.0,
+        "z1": -2.0
+      },
+      "door": {
+        "x": -18.0,
+        "z": -8.0,
+        "nx": 1.0,
+        "nz": 0.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -17.82,
+        "y": 2.52,
+        "z": -8.0,
+        "rotY": 1.5708,
+        "text": "Radiology"
+      },
+      "nodeId": "r_radiology",
+      "landmark": "Radiology",
+      "floorTint": "#F3F6FB"
+    },
+    {
+      "id": "waiting",
+      "name": "Waiting Area",
+      "shortLabel": "Waiting",
+      "category": "front",
+      "aliases": [
+        "seats",
+        "lounge",
+        "wait",
+        "chairs"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": -27.8,
+        "z0": 2.0,
+        "x1": -18.0,
+        "z1": 14.0
+      },
+      "door": {
+        "x": -18.0,
+        "z": 8.0,
+        "nx": 1.0,
+        "nz": 0.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": -17.82,
+        "y": 2.52,
+        "z": 8.0,
+        "rotY": 1.5708,
+        "text": "Waiting"
+      },
+      "nodeId": "r_waiting",
+      "landmark": "Waiting Area",
+      "floorTint": "#F5F7FA"
+    },
+    {
+      "id": "opd-3",
+      "name": "OPD 3 \u00b7 ENT & Eye",
+      "shortLabel": "OPD 3",
+      "category": "care",
+      "aliases": [
+        "opd",
+        "ent",
+        "eye",
+        "ophthalmology",
+        "room 3"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 18.0,
+        "z0": -14.0,
+        "x1": 27.8,
+        "z1": -2.0
+      },
+      "door": {
+        "x": 18.0,
+        "z": -8.0,
+        "nx": -1.0,
+        "nz": 0.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 17.82,
+        "y": 2.52,
+        "z": -8.0,
+        "rotY": -1.5708,
+        "text": "OPD 3"
+      },
+      "nodeId": "r_opd-3",
+      "landmark": "OPD 3",
+      "floorTint": "#FFFFFF"
+    },
+    {
+      "id": "billing",
+      "name": "Billing Desk",
+      "shortLabel": "Billing",
+      "category": "front",
+      "aliases": [
+        "payment",
+        "cashier",
+        "insurance",
+        "claims"
+      ],
+      "searchable": true,
+      "bounds": {
+        "x0": 18.0,
+        "z0": 2.0,
+        "x1": 27.8,
+        "z1": 14.0
+      },
+      "door": {
+        "x": 18.0,
+        "z": 8.0,
+        "nx": -1.0,
+        "nz": 0.0,
+        "width": 2.6
+      },
+      "sign": {
+        "x": 17.82,
+        "y": 2.52,
+        "z": 8.0,
+        "rotY": -1.5708,
+        "text": "Billing"
+      },
+      "nodeId": "r_billing",
+      "landmark": "Billing",
+      "floorTint": "#F4F6FA"
+    }
+  ],
+  "walls": [
+    {
+      "id": "outer_n",
+      "x": 0.0,
+      "z": -22.0,
+      "w": 56.0,
+      "d": 0.4,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "outer"
+    },
+    {
+      "id": "outer_w",
+      "x": -28.0,
+      "z": 0.0,
+      "w": 0.4,
+      "d": 44.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "outer"
+    },
+    {
+      "id": "outer_e",
+      "x": 28.0,
+      "z": 0.0,
+      "w": 0.4,
+      "d": 44.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "outer"
+    },
+    {
+      "id": "outer_sw",
+      "x": -15.2,
+      "z": 22.0,
+      "w": 25.6,
+      "d": 0.4,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "outer"
+    },
+    {
+      "id": "outer_se",
+      "x": 15.2,
+      "z": 22.0,
+      "w": 25.6,
+      "d": 0.4,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "outer"
+    },
+    {
+      "id": "ent_lintel",
+      "x": 0.0,
+      "z": 22.0,
+      "w": 4.8,
+      "d": 0.4,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "nw_service_s",
+      "x": -22.9,
+      "z": -14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "nw_service_e",
+      "x": -18.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "ne_service_s",
+      "x": 22.9,
+      "z": -14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "ne_service_w",
+      "x": 18.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "sw_service_n",
+      "x": -22.9,
+      "z": 14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "sw_service_e",
+      "x": -18.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "se_service_n",
+      "x": 22.9,
+      "z": 14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "se_service_w",
+      "x": 18.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "north_cap_s",
+      "x": 0.0,
+      "z": -14.0,
+      "w": 4.0,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "north_cap_w",
+      "x": -2.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "north_cap_e",
+      "x": 2.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "reception_dl",
+      "x": -11.15,
+      "z": 14.0,
+      "w": 5.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "reception_dr",
+      "x": -3.85,
+      "z": 14.0,
+      "w": 3.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "reception_lintel",
+      "x": -7.0,
+      "z": 14.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "reception_w",
+      "x": -14.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "reception_e",
+      "x": -2.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "pharmacy_dl",
+      "x": 3.85,
+      "z": 14.0,
+      "w": 3.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "pharmacy_dr",
+      "x": 11.15,
+      "z": 14.0,
+      "w": 5.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "pharmacy_lintel",
+      "x": 7.0,
+      "z": 14.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "pharmacy_w",
+      "x": 2.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "pharmacy_e",
+      "x": 14.0,
+      "z": 17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "washrooms_dl",
+      "x": -11.65,
+      "z": 2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "washrooms_dr",
+      "x": -4.35,
+      "z": 2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "washrooms_lintel",
+      "x": -8.0,
+      "z": 2.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "washrooms_s",
+      "x": -8.0,
+      "z": 10.0,
+      "w": 12.0,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "washrooms_w",
+      "x": -14.0,
+      "z": 6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "washrooms_e",
+      "x": -2.0,
+      "z": 6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "cafeteria_dl",
+      "x": 4.35,
+      "z": 2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "cafeteria_dr",
+      "x": 11.65,
+      "z": 2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "cafeteria_lintel",
+      "x": 8.0,
+      "z": 2.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "cafeteria_s",
+      "x": 8.0,
+      "z": 10.0,
+      "w": 12.0,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "cafeteria_w",
+      "x": 2.0,
+      "z": 6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "cafeteria_e",
+      "x": 14.0,
+      "z": 6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lab_n",
+      "x": -8.0,
+      "z": -10.0,
+      "w": 12.0,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lab_dl",
+      "x": -11.65,
+      "z": -2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lab_dr",
+      "x": -4.35,
+      "z": -2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lab_lintel",
+      "x": -8.0,
+      "z": -2.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "lab_w",
+      "x": -14.0,
+      "z": -6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lab_e",
+      "x": -2.0,
+      "z": -6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lifts_n",
+      "x": 8.0,
+      "z": -10.0,
+      "w": 12.0,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lifts_dl",
+      "x": 4.35,
+      "z": -2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lifts_dr",
+      "x": 11.65,
+      "z": -2.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lifts_lintel",
+      "x": 8.0,
+      "z": -2.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "lifts_w",
+      "x": 2.0,
+      "z": -6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "lifts_e",
+      "x": 14.0,
+      "z": -6.0,
+      "w": 0.28,
+      "d": 8.0,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-1_dl",
+      "x": -11.65,
+      "z": -14.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-1_dr",
+      "x": -4.35,
+      "z": -14.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-1_lintel",
+      "x": -8.0,
+      "z": -14.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "opd-1_w",
+      "x": -14.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-1_e",
+      "x": -2.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-2_dl",
+      "x": 4.35,
+      "z": -14.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-2_dr",
+      "x": 11.65,
+      "z": -14.0,
+      "w": 4.7,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-2_lintel",
+      "x": 8.0,
+      "z": -14.0,
+      "w": 2.6,
+      "d": 0.28,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "opd-2_w",
+      "x": 2.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-2_e",
+      "x": 14.0,
+      "z": -17.9,
+      "w": 0.28,
+      "d": 7.8,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "radiology_n",
+      "x": -22.9,
+      "z": -14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "radiology_s",
+      "x": -22.9,
+      "z": -2.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "radiology_dt",
+      "x": -18.0,
+      "z": -11.65,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "radiology_db",
+      "x": -18.0,
+      "z": -4.35,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "radiology_lintel",
+      "x": -18.0,
+      "z": -8.0,
+      "w": 0.28,
+      "d": 2.6,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "waiting_n",
+      "x": -22.9,
+      "z": 2.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "waiting_s",
+      "x": -22.9,
+      "z": 14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "waiting_dt",
+      "x": -18.0,
+      "z": 4.35,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "waiting_db",
+      "x": -18.0,
+      "z": 11.65,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "waiting_lintel",
+      "x": -18.0,
+      "z": 8.0,
+      "w": 0.28,
+      "d": 2.6,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "opd-3_n",
+      "x": 22.9,
+      "z": -14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-3_s",
+      "x": 22.9,
+      "z": -2.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-3_dt",
+      "x": 18.0,
+      "z": -11.65,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-3_db",
+      "x": 18.0,
+      "z": -4.35,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "opd-3_lintel",
+      "x": 18.0,
+      "z": -8.0,
+      "w": 0.28,
+      "d": 2.6,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    },
+    {
+      "id": "billing_n",
+      "x": 22.9,
+      "z": 2.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "billing_s",
+      "x": 22.9,
+      "z": 14.0,
+      "w": 9.8,
+      "d": 0.28,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "billing_dt",
+      "x": 18.0,
+      "z": 4.35,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "billing_db",
+      "x": 18.0,
+      "z": 11.65,
+      "w": 0.28,
+      "d": 4.7,
+      "h": 2.85,
+      "y": 0.0,
+      "kind": "room"
+    },
+    {
+      "id": "billing_lintel",
+      "x": 18.0,
+      "z": 8.0,
+      "w": 0.28,
+      "d": 2.6,
+      "h": 0.6,
+      "y": 2.25,
+      "kind": "lintel"
+    }
+  ],
+  "props": [
+    {
+      "kind": "counter",
+      "x": -8.0,
+      "z": 19.7,
+      "rotY": 0.0,
+      "w": 4.2,
+      "d": 1.0
+    },
+    {
+      "kind": "counter",
+      "x": 8.0,
+      "z": 19.7,
+      "rotY": 0.0,
+      "w": 4.2,
+      "d": 1.0
+    },
+    {
+      "kind": "bench",
+      "x": 6.8,
+      "z": 7.6,
+      "rotY": 0.0
+    },
+    {
+      "kind": "bench",
+      "x": 9.8,
+      "z": 7.6,
+      "rotY": 0.0
+    },
+    {
+      "kind": "desk",
+      "x": -8.0,
+      "z": -7.5,
+      "rotY": 0.0
+    },
+    {
+      "kind": "liftDoor",
+      "x": 6.0,
+      "z": -9.75,
+      "rotY": 0.0
+    },
+    {
+      "kind": "liftDoor",
+      "x": 10.0,
+      "z": -9.75,
+      "rotY": 0.0
+    },
+    {
+      "kind": "desk",
+      "x": -8.0,
+      "z": -19.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "desk",
+      "x": 8.0,
+      "z": -19.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "desk",
+      "x": -24.7,
+      "z": -8.0,
+      "rotY": 0.0
+    },
+    {
+      "kind": "bench",
+      "x": -24.099999999999998,
+      "z": 6.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "bench",
+      "x": -21.099999999999998,
+      "z": 6.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "desk",
+      "x": 24.7,
+      "z": -8.0,
+      "rotY": 0.0
+    },
+    {
+      "kind": "counter",
+      "x": 22.9,
+      "z": 8.0,
+      "rotY": 1.5707963267948966,
+      "w": 4.2,
+      "d": 1.0
+    },
+    {
+      "kind": "plant",
+      "x": -17.4,
+      "z": -13.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "plant",
+      "x": 17.4,
+      "z": -13.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "plant",
+      "x": -17.4,
+      "z": 13.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "plant",
+      "x": 17.4,
+      "z": 13.4,
+      "rotY": 0.0
+    },
+    {
+      "kind": "plant",
+      "x": -1.5,
+      "z": 20.6,
+      "rotY": 0.0
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "j_nw",
+        "x": -16.0,
+        "z": -12.0,
+        "kind": "junction"
+      },
+      {
+        "id": "j_nc",
+        "x": 0.0,
+        "z": -12.0,
+        "kind": "junction",
+        "landmark": "North Junction"
+      },
+      {
+        "id": "j_ne",
+        "x": 16.0,
+        "z": -12.0,
+        "kind": "junction"
+      },
+      {
+        "id": "j_cw",
+        "x": -16.0,
+        "z": 0.0,
+        "kind": "junction",
+        "landmark": "West Junction"
+      },
+      {
+        "id": "j_cc",
+        "x": 0.0,
+        "z": 0.0,
+        "kind": "junction",
+        "landmark": "Central Hub"
+      },
+      {
+        "id": "j_ce",
+        "x": 16.0,
+        "z": 0.0,
+        "kind": "junction",
+        "landmark": "East Junction"
+      },
+      {
+        "id": "j_sw",
+        "x": -16.0,
+        "z": 12.0,
+        "kind": "junction"
+      },
+      {
+        "id": "j_sc",
+        "x": 0.0,
+        "z": 12.0,
+        "kind": "junction",
+        "landmark": "South Junction"
+      },
+      {
+        "id": "j_se",
+        "x": 16.0,
+        "z": 12.0,
+        "kind": "junction"
+      },
+      {
+        "id": "n_entrance",
+        "x": 0.0,
+        "z": 19.3,
+        "kind": "entrance",
+        "landmark": "Main Entrance",
+        "roomId": "entrance"
+      },
+      {
+        "id": "c_foyer",
+        "x": 0.0,
+        "z": 16.0,
+        "kind": "corridor",
+        "landmark": "Main Entrance"
+      },
+      {
+        "id": "c_reception",
+        "x": -7.0,
+        "z": 12.0,
+        "kind": "corridor",
+        "landmark": "Reception"
+      },
+      {
+        "id": "r_reception",
+        "x": -7.0,
+        "z": 16.4,
+        "kind": "room",
+        "landmark": "Reception",
+        "roomId": "reception"
+      },
+      {
+        "id": "c_pharmacy",
+        "x": 7.0,
+        "z": 12.0,
+        "kind": "corridor",
+        "landmark": "Pharmacy"
+      },
+      {
+        "id": "r_pharmacy",
+        "x": 7.0,
+        "z": 16.4,
+        "kind": "room",
+        "landmark": "Pharmacy",
+        "roomId": "pharmacy"
+      },
+      {
+        "id": "c_washrooms",
+        "x": -8.0,
+        "z": 0.0,
+        "kind": "corridor",
+        "landmark": "Washrooms"
+      },
+      {
+        "id": "r_washrooms",
+        "x": -8.0,
+        "z": 4.4,
+        "kind": "room",
+        "landmark": "Washrooms",
+        "roomId": "washrooms"
+      },
+      {
+        "id": "c_cafeteria",
+        "x": 8.0,
+        "z": 0.0,
+        "kind": "corridor",
+        "landmark": "Cafeteria"
+      },
+      {
+        "id": "r_cafeteria",
+        "x": 8.0,
+        "z": 4.4,
+        "kind": "room",
+        "landmark": "Cafeteria",
+        "roomId": "cafeteria"
+      },
+      {
+        "id": "c_lab",
+        "x": -8.0,
+        "z": 0.0,
+        "kind": "corridor",
+        "landmark": "Lab"
+      },
+      {
+        "id": "r_lab",
+        "x": -8.0,
+        "z": -4.4,
+        "kind": "room",
+        "landmark": "Pathology Lab",
+        "roomId": "lab"
+      },
+      {
+        "id": "c_lifts",
+        "x": 8.0,
+        "z": 0.0,
+        "kind": "corridor",
+        "landmark": "Lifts"
+      },
+      {
+        "id": "r_lifts",
+        "x": 8.0,
+        "z": -4.4,
+        "kind": "room",
+        "landmark": "Lifts",
+        "roomId": "lifts"
+      },
+      {
+        "id": "c_opd-1",
+        "x": -8.0,
+        "z": -12.0,
+        "kind": "corridor",
+        "landmark": "OPD 1"
+      },
+      {
+        "id": "r_opd-1",
+        "x": -8.0,
+        "z": -16.4,
+        "kind": "room",
+        "landmark": "OPD 1 \u00b7 General",
+        "roomId": "opd-1"
+      },
+      {
+        "id": "c_opd-2",
+        "x": 8.0,
+        "z": -12.0,
+        "kind": "corridor",
+        "landmark": "OPD 2"
+      },
+      {
+        "id": "r_opd-2",
+        "x": 8.0,
+        "z": -16.4,
+        "kind": "room",
+        "landmark": "OPD 2 \u00b7 Ortho",
+        "roomId": "opd-2"
+      },
+      {
+        "id": "c_radiology",
+        "x": -16.0,
+        "z": -8.0,
+        "kind": "corridor",
+        "landmark": "Radiology"
+      },
+      {
+        "id": "r_radiology",
+        "x": -20.4,
+        "z": -8.0,
+        "kind": "room",
+        "landmark": "Radiology & MRI",
+        "roomId": "radiology"
+      },
+      {
+        "id": "c_waiting",
+        "x": -16.0,
+        "z": 8.0,
+        "kind": "corridor",
+        "landmark": "Waiting Area"
+      },
+      {
+        "id": "r_waiting",
+        "x": -20.4,
+        "z": 8.0,
+        "kind": "room",
+        "landmark": "Waiting Area",
+        "roomId": "waiting"
+      },
+      {
+        "id": "c_opd-3",
+        "x": 16.0,
+        "z": -8.0,
+        "kind": "corridor",
+        "landmark": "OPD 3"
+      },
+      {
+        "id": "r_opd-3",
+        "x": 20.4,
+        "z": -8.0,
+        "kind": "room",
+        "landmark": "OPD 3 \u00b7 ENT & Eye",
+        "roomId": "opd-3"
+      },
+      {
+        "id": "c_billing",
+        "x": 16.0,
+        "z": 8.0,
+        "kind": "corridor",
+        "landmark": "Billing"
+      },
+      {
+        "id": "r_billing",
+        "x": 20.4,
+        "z": 8.0,
+        "kind": "room",
+        "landmark": "Billing Desk",
+        "roomId": "billing"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n_entrance",
+        "to": "c_foyer"
+      },
+      {
+        "from": "c_foyer",
+        "to": "j_sc"
+      },
+      {
+        "from": "c_reception",
+        "to": "r_reception"
+      },
+      {
+        "from": "c_pharmacy",
+        "to": "r_pharmacy"
+      },
+      {
+        "from": "c_washrooms",
+        "to": "r_washrooms"
+      },
+      {
+        "from": "c_cafeteria",
+        "to": "r_cafeteria"
+      },
+      {
+        "from": "c_lab",
+        "to": "r_lab"
+      },
+      {
+        "from": "c_lifts",
+        "to": "r_lifts"
+      },
+      {
+        "from": "c_opd-1",
+        "to": "r_opd-1"
+      },
+      {
+        "from": "c_opd-2",
+        "to": "r_opd-2"
+      },
+      {
+        "from": "c_radiology",
+        "to": "r_radiology"
+      },
+      {
+        "from": "c_waiting",
+        "to": "r_waiting"
+      },
+      {
+        "from": "c_opd-3",
+        "to": "r_opd-3"
+      },
+      {
+        "from": "c_billing",
+        "to": "r_billing"
+      },
+      {
+        "from": "j_nw",
+        "to": "c_opd-1"
+      },
+      {
+        "from": "c_opd-1",
+        "to": "j_nc"
+      },
+      {
+        "from": "j_nc",
+        "to": "c_opd-2"
+      },
+      {
+        "from": "c_opd-2",
+        "to": "j_ne"
+      },
+      {
+        "from": "j_cw",
+        "to": "c_washrooms"
+      },
+      {
+        "from": "c_washrooms",
+        "to": "c_lab"
+      },
+      {
+        "from": "c_lab",
+        "to": "j_cc"
+      },
+      {
+        "from": "j_cc",
+        "to": "c_cafeteria"
+      },
+      {
+        "from": "c_cafeteria",
+        "to": "c_lifts"
+      },
+      {
+        "from": "c_lifts",
+        "to": "j_ce"
+      },
+      {
+        "from": "j_sw",
+        "to": "c_reception"
+      },
+      {
+        "from": "c_reception",
+        "to": "j_sc"
+      },
+      {
+        "from": "j_sc",
+        "to": "c_pharmacy"
+      },
+      {
+        "from": "c_pharmacy",
+        "to": "j_se"
+      },
+      {
+        "from": "j_nw",
+        "to": "c_radiology"
+      },
+      {
+        "from": "c_radiology",
+        "to": "j_cw"
+      },
+      {
+        "from": "j_cw",
+        "to": "c_waiting"
+      },
+      {
+        "from": "c_waiting",
+        "to": "j_sw"
+      },
+      {
+        "from": "j_nc",
+        "to": "j_cc"
+      },
+      {
+        "from": "j_cc",
+        "to": "j_sc"
+      },
+      {
+        "from": "j_ne",
+        "to": "c_opd-3"
+      },
+      {
+        "from": "c_opd-3",
+        "to": "j_ce"
+      },
+      {
+        "from": "j_ce",
+        "to": "c_billing"
+      },
+      {
+        "from": "c_billing",
+        "to": "j_se"
+      }
+    ]
+  }
+}

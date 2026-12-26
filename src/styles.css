@@ -1,0 +1,465 @@
+:root {
+  --brand: #1854C8;
+  --action: #80AAFF;
+  --ink: #0A0A0A;
+  --body: #4A4A4A;
+  --slate: #9A9A9A;
+  --line: #E8E8E8;
+  --bg: #FFFFFF;
+  --soft: #F5F7FA;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+/* Frame wrapper supports Full, 16:9, and 9:16 recording layouts (no gradients!) */
+.app-root {
+  width: 100vw;
+  height: 100vh;
+  background: #F4F5F7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.viewport-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+.viewport-frame.aspect-16x9 {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  border: 1px solid var(--line);
+}
+.viewport-frame.aspect-9x16 {
+  width: min(100vw, calc(100vh * 9 / 16));
+  height: min(100vh, calc(100vw * 16 / 9));
+  border: 1px solid var(--line);
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- Top HUD ---------- */
+.hud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.hud-layer > * { pointer-events: auto; }
+.hud-hidden .hud-chrome { display: none !important; }
+
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand-pill {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.brand-pill img {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.brand-pill span.sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand);
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+
+.hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--brand); }
+.btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg);
+}
+.btn-action {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--ink);
+  font-weight: 600;
+  min-height: 44px;
+  font-size: 15px;
+  padding: 10px 18px;
+}
+.btn-action:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg);
+}
+.btn-brand {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg);
+}
+.btn-sm {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 5px 10px;
+}
+
+/* Tiny always-available restore UI button when UI is hidden for recording */
+.unhide-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 40;
+  opacity: 0.35;
+  pointer-events: auto;
+}
+.unhide-btn:hover { opacity: 1; }
+
+/* ---------- Live Bottom-Left Instruction Bar & Bottom-Right Phone Overlay ---------- */
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.hud-bottom > * { pointer-events: auto; }
+
+.left-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: min(340px, 60%);
+}
+
+.status-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.status-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+  text-transform: uppercase;
+}
+.status-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.status-meta {
+  font-size: 12px;
+  color: var(--slate);
+}
+.controls-hint {
+  font-size: 11.5px;
+  color: var(--body);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 9px;
+}
+
+/* Large readable Phone Map Overlay in bottom corner (tap to enlarge) */
+.phone-overlay-btn {
+  padding: 6px;
+  border-radius: 18px;
+  border: 2px solid var(--ink);
+  background: var(--bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+.phone-overlay-btn:hover { border-color: var(--brand); }
+.phone-overlay-canvas {
+  width: 148px;
+  height: 254px;
+  display: block;
+  border-radius: 12px;
+}
+@media (max-width: 640px) {
+  .hud-controls { gap: 4px; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; min-height: 30px; }
+  .joystick-base { width: 88px; height: 88px; }
+  .joystick-knob { width: 36px; height: 36px; }
+  .phone-overlay-canvas {
+    width: 104px;
+    height: 178px;
+  }
+  .controls-hint { display: none; }
+}
+
+/* Mobile Virtual Joystick */
+.joystick-base {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1.5px solid var(--line);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.joystick-base.show { display: flex; }
+@media (pointer: coarse) {
+  .joystick-base { display: flex; }
+}
+.joystick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 2px solid var(--bg);
+  pointer-events: none;
+}
+
+/* ---------- Modal Overlays (QR Intro, Destination Search, Enlarged Map, Arrival) ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  pointer-events: auto;
+}
+.overlay-clear {
+  background: rgba(10, 10, 10, 0.28);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.card-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+}
+.card-brand img { width: 26px; height: 26px; display: block; }
+.card h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.card h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.card p.fine {
+  font-size: 12px;
+  color: var(--slate);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.search-input:focus {
+  outline: 2px solid var(--action);
+  border-color: var(--brand);
+}
+
+.dest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.dest-btn {
+  width: 100%;
+  text-align: left;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dest-btn:hover { border-color: var(--brand); }
+.dest-btn span.cat {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--slate);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--bg);
+}
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--slate);
+  text-transform: uppercase;
+}
+.stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.enlarged-map-card {
+  max-width: 400px;
+  padding: 12px;
+  align-items: center;
+  overflow: hidden;
+}
+.enlarged-map-canvas {
+  width: min(360px, 82vw, calc((100vh - 112px) * 512 / 880));
+  height: auto;
+  aspect-ratio: 512 / 880;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.toast {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 999px;
+  z-index: 35;
+  pointer-events: none;
+}
+
+.row-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
