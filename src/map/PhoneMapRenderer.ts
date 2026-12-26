@@ -80,15 +80,15 @@ export class PhoneMapRenderer {
     ctx.font = '600 26px Inter, "Segoe UI", system-ui, sans-serif';
     this.drawTruncated(ctx, instruction || "Select a destination", 28, 162, W - 56);
 
-    // Map viewport box (fits full hospital footprint cleanly from hospital.json)
-    const mapTop = 216;
-    const mapBottom = H - 72;
+    // Map viewport box (fills width tightly so corridors, route & player arrow read clearly even on corner phone)
+    const mapTop = 206;
+    const mapBottom = H - 104;
     const mapH = mapBottom - mapTop;
-    const mapW = W - 24;
+    const mapW = W - 12;
     const b = this.layout.meta.bounds;
     const bw = b.x1 - b.x0;
     const bd = b.z1 - b.z0;
-    const scale = Math.min((mapW - 18) / bw, (mapH - 18) / bd);
+    const scale = Math.min((mapW - 8) / bw, (mapH - 8) / bd);
     const ox = W * 0.5 - ((b.x0 + b.x1) * 0.5) * scale;
     const oy = mapTop + mapH * 0.5 - ((b.z0 + b.z1) * 0.5) * scale;
 
@@ -158,13 +158,13 @@ export class PhoneMapRenderer {
       ctx.fillText(label, px, py, maxLabelW);
     }
 
-    // Active A* route line (Action Blue #80AAFF with crisp #1854C8 casing)
+    // Fixed A* route line from QR start point -> destination (never moves or disappears)
     if (route && route.points.length >= 2) {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
       ctx.strokeStyle = "#1854C8";
-      ctx.lineWidth = 10;
+      ctx.lineWidth = 8;
       ctx.beginPath();
       route.points.forEach(([wx, wz], idx) => {
         const [px, py] = toPx(wx, wz);
@@ -174,10 +174,21 @@ export class PhoneMapRenderer {
       ctx.stroke();
 
       ctx.strokeStyle = "#80AAFF";
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 4.5;
       ctx.stroke();
 
-      // Destination pin
+      // Fixed Start marker (Main Entrance QR origin)
+      const [sx, sz] = route.points[0];
+      const [spx, spy] = toPx(sx, sz);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(spx, spy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#4A4A4A";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Fixed Destination pin
       const [dx, dz] = route.points[route.points.length - 1];
       const [dpx, dpy] = toPx(dx, dz);
       ctx.fillStyle = "#0A0A0A";
@@ -188,76 +199,116 @@ export class PhoneMapRenderer {
       ctx.beginPath();
       ctx.arc(dpx, dpy, 4.5, 0, Math.PI * 2);
       ctx.fill();
-
-      // Animated subtle traveling beacon along the phone-map route line (zero floor line!)
-      let totalLen = 0;
-      const segLens: number[] = [];
-      for (let i = 0; i < route.points.length - 1; i++) {
-        const l = Math.hypot(route.points[i + 1][0] - route.points[i][0], route.points[i + 1][1] - route.points[i][1]);
-        segLens.push(l);
-        totalLen += l;
-      }
-      if (totalLen > 0.5) {
-        let targetD = ((nowMs * 0.001 * 0.35) % 1) * totalLen;
-        let bx = route.points[0][0];
-        let bz = route.points[0][1];
-        for (let i = 0; i < segLens.length; i++) {
-          if (targetD <= segLens[i] || i === segLens.length - 1) {
-            const t = segLens[i] > 1e-4 ? Math.min(1, targetD / segLens[i]) : 0;
-            bx = route.points[i][0] + (route.points[i + 1][0] - route.points[i][0]) * t;
-            bz = route.points[i][1] + (route.points[i + 1][1] - route.points[i][1]) * t;
-            break;
-          }
-          targetD -= segLens[i];
-        }
-        const [bpx, bpy] = toPx(bx, bz);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.beginPath();
-        ctx.arc(bpx, bpy, 4.0, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
-    // Walker dot + soft pulsing halo + subtle heading cone (simulation marker inside game)
+    // Unmistakable high-contrast "YOU" location arrow drawn ON TOP of the route line
     const [wxPx, wyPx] = toPx(playerX, playerZ);
     const fx = Math.sin(playerYaw);
     const fz = Math.cos(playerYaw);
-    ctx.fillStyle = "rgba(24, 84, 200, 0.18)";
+    const baseAng = Math.atan2(fz, fx);
+
+    // Expanding soft pulse ring
+    const pulseT = (nowMs * 0.001 * 0.8) % 1;
+    ctx.strokeStyle = `rgba(10, 10, 10, ${(1 - pulseT) * 0.35})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(wxPx, wyPx, 13 + pulseT * 20, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Facing cone
+    ctx.fillStyle = "rgba(24, 84, 200, 0.24)";
     ctx.beginPath();
     ctx.moveTo(wxPx, wyPx);
-    const baseAng = Math.atan2(fz, fx);
-    ctx.arc(wxPx, wyPx, 24, baseAng - 0.55, baseAng + 0.55);
+    ctx.arc(wxPx, wyPx, 34, baseAng - 0.52, baseAng + 0.52);
     ctx.closePath();
     ctx.fill();
 
-    const pulseT = (nowMs * 0.001 * 0.85) % 1;
-    ctx.strokeStyle = `rgba(24, 84, 200, ${(1 - pulseT) * 0.45})`;
-    ctx.lineWidth = 2.5;
+    // Crisp dark directional arrow chevron with white halo + Brand Blue core
+    ctx.save();
+    ctx.translate(wxPx, wyPx);
+    ctx.rotate(baseAng);
+    ctx.fillStyle = "#0A0A0A";
     ctx.beginPath();
-    ctx.arc(wxPx, wyPx, 9 + pulseT * 14, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = "#1854C8";
-    ctx.beginPath();
-    ctx.arc(wxPx, wyPx, 9.5, 0, Math.PI * 2);
+    ctx.moveTo(20, 0);
+    ctx.lineTo(-11, -13);
+    ctx.lineTo(-5, 0);
+    ctx.lineTo(-11, 13);
+    ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = "#FFFFFF";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.2;
     ctx.stroke();
+    ctx.fillStyle = "#1854C8";
+    ctx.beginPath();
+    ctx.arc(-1, 0, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    // Footer legend
+    // Crisp "YOU" tag just above (or below near north wall) so it pops even on the corner phone overlay
+    const tagY = wyPx - 32 < mapTop + 18 ? wyPx + 32 : wyPx - 32;
+    ctx.font = '700 13px Inter, "Segoe UI", system-ui, sans-serif';
+    const tagW = 44;
+    const tagH = 20;
+    const tagX = Math.max(12 + tagW / 2, Math.min(W - 12 - tagW / 2, wxPx));
+    ctx.fillStyle = "#0A0A0A";
+    ctx.beginPath();
+    ctx.roundRect(tagX - tagW / 2, tagY - tagH / 2, tagW, tagH, 10);
+    ctx.fill();
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, H - 64, W, 64);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("YOU", tagX, tagY + 0.5);
+
+    // Clean footer legend row (explicitly labels You / Start / Dest / Fixed Route)
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, H - 96, W, 96);
     ctx.strokeStyle = "#E8E8E8";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, H - 64);
-    ctx.lineTo(W, H - 64);
+    ctx.moveTo(0, H - 96);
+    ctx.lineTo(W, H - 96);
     ctx.stroke();
+
+    // Legend row
+    const ly = H - 64;
+    ctx.font = '500 15px Inter, "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    // You icon
+    ctx.fillStyle = "#0A0A0A";
+    ctx.beginPath(); ctx.arc(54, ly, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1854C8";
+    ctx.beginPath(); ctx.arc(54, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4A4A4A";
+    ctx.fillText("You", 67, ly + 0.5);
+
+    // Start icon
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(146, ly, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#4A4A4A"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#4A4A4A";
+    ctx.fillText("Start", 159, ly + 0.5);
+
+    // Dest icon
+    ctx.fillStyle = "#0A0A0A";
+    ctx.beginPath(); ctx.arc(248, ly, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(248, ly, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4A4A4A";
+    ctx.fillText("Destination", 261, ly + 0.5);
+
+    // Route swatch
+    ctx.strokeStyle = "#1854C8"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(392, ly); ctx.lineTo(416, ly); ctx.stroke();
+    ctx.strokeStyle = "#80AAFF"; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.fillStyle = "#4A4A4A";
+    ctx.fillText("Route", 426, ly + 0.5);
+
     ctx.fillStyle = "#9A9A9A";
-    ctx.font = '500 18px Inter, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '500 17px Inter, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "center";
-    ctx.fillText(route ? `${route.distanceMeters} m route · Tap to enlarge` : "Tap to enlarge map", W * 0.5, H - 30);
+    ctx.fillText(route ? `${route.distanceMeters} m fixed route · Tap to enlarge` : "Tap to enlarge map", W * 0.5, H - 26);
 
     this.texture.needsUpdate = true;
     return true;

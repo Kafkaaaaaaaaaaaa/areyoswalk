@@ -13,9 +13,21 @@ export class AutoWalkController {
   private elapsed = 0;
   private readonly speed = 2.2;
 
-  start(route: RouteResult): void {
+  start(route: RouteResult, startX?: number, startZ?: number): void {
     this.route = route;
     this.segIdx = 0;
+    if (typeof startX === "number" && typeof startZ === "number" && route.points.length >= 2) {
+      let bestIdx = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < route.points.length - 1; i++) {
+        const d = Math.hypot(route.points[i][0] - startX, route.points[i][1] - startZ);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = i;
+        }
+      }
+      this.segIdx = bestIdx;
+    }
     this.elapsed = 0;
     this.active = true;
   }

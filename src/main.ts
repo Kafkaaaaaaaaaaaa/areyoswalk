@@ -144,7 +144,7 @@ class AreyosWalkApp {
             <h1>Scan the entrance QR to begin.</h1>
             <p>Walk through a fictional hospital floor by reading the live map on your phone. Follow the blue line in your hand, not on the floor.</p>
             <button id="scanQrBtn" class="btn btn-action" type="button">Scan QR poster</button>
-            <p class="fine">Game simulation: the walker dot and route recalculation illustrate the walk inside this demo. In a real building, areyos delivers fixed written steps from a static QR code.</p>
+            <p class="fine">areyos shows a fixed route from the scanned QR point. The "YOU" arrow moves inside this demo so you can see where you stand relative to the fixed blue line.</p>
           </div>
         </div>
 
@@ -446,8 +446,8 @@ class AreyosWalkApp {
   }
 
   private selectDestination(room: RoomDef): void {
-    const near = this.navigator.findNearestNode(this.charX, this.charZ);
-    const route = this.navigator.computeRoute(near.id, room);
+    // Route stays FIXED from the scanned QR origin (Main Entrance) -> destination
+    const route = this.navigator.computeRoute(layout.meta.startNodeId, room);
     if (!route) {
       this.showToast("Could not find a route.");
       return;
@@ -484,7 +484,7 @@ class AreyosWalkApp {
       this.selectDestination(defRoom);
     }
     if (this.currentRoute) {
-      this.autoWalk.start(this.currentRoute);
+      this.autoWalk.start(this.currentRoute, this.charX, this.charZ);
       this.autoWalkBtn.classList.add("active");
       this.showToast("Auto walk started");
     }
@@ -637,19 +637,13 @@ class AreyosWalkApp {
         }
       }
 
-      // Check wrong turn -> recalculate A* route from current position!
+      // Fixed route: track off-route steps calmly without moving/redrawing the QR route line
       if (this.currentRoute && !this.autoWalk.active) {
         const dRoute = this.navigator.distanceToRoute(this.charX, this.charZ, this.currentRoute);
         if (dRoute > 2.65 && this.offRouteCooldown <= 0) {
-          const nearest = this.navigator.findNearestNode(this.charX, this.charZ);
-          const recalculated = this.navigator.computeRoute(nearest.id, this.currentRoute.destination);
-          if (recalculated) {
-            this.wrongTurns++;
-            this.currentRoute = recalculated;
-            this.routeVisual.setRoute(recalculated);
-            this.offRouteCooldown = 3.0;
-            this.showToast("Route updated");
-          }
+          this.wrongTurns++;
+          this.offRouteCooldown = 3.5;
+          this.showToast("Off route — follow the blue line");
         }
 
         // Check arrival inside destination radius
@@ -659,9 +653,13 @@ class AreyosWalkApp {
         }
       }
 
-      // Update live instructions & phone map
-        if (this.currentRoute && this.phase === "walking") {
-          this.lastInstruction = this.navigator.getNextInstruction(this.charX, this.charZ, this.currentRoute);
+      // Update live instructions & phone map (prompt user back when off-route)
+      if (this.currentRoute && this.phase === "walking") {
+        const dRoute = this.navigator.distanceToRoute(this.charX, this.charZ, this.currentRoute);
+        this.lastInstruction =
+          dRoute > 2.65
+            ? "Off route · Return to the blue line."
+            : this.navigator.getNextInstruction(this.charX, this.charZ, this.currentRoute);
         this.statusText.textContent = this.lastInstruction;
         const sec = Math.max(0, Math.round((nowMs - this.startTimeMs) / 1000));
         this.statusMeta.textContent = `${this.currentRoute.distanceMeters} m · ${sec}s · Wrong turns: ${this.wrongTurns}`;
