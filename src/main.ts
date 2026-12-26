@@ -53,8 +53,11 @@ class AreyosWalkApp {
   private hudLayer!: HTMLElement;
   private unhideBtn!: HTMLButtonElement;
   private introOverlay!: HTMLElement;
-  private pickOverlay!: HTMLElement;
   private mapModal!: HTMLElement;
+  private phoneTabMap!: HTMLElement;
+  private phoneTabPlaces!: HTMLElement;
+  private tabMapBtn!: HTMLButtonElement;
+  private tabPlacesBtn!: HTMLButtonElement;
   private arrivedOverlay!: HTMLElement;
   private searchInput!: HTMLInputElement;
   private destList!: HTMLElement;
@@ -65,6 +68,7 @@ class AreyosWalkApp {
   private enlargedMapCanvas!: HTMLCanvasElement;
   private toastEl!: HTMLElement;
   private autoWalkBtn!: HTMLButtonElement;
+  private dockAutoBtn!: HTMLButtonElement;
   private camBtns: Record<CameraMode, HTMLButtonElement> = {} as Record<CameraMode, HTMLButtonElement>;
   private aspectBtns: Record<FrameAspect, HTMLButtonElement> = {} as Record<FrameAspect, HTMLButtonElement>;
 
@@ -97,17 +101,6 @@ class AreyosWalkApp {
               <span>areyos</span>
               <span class="sub">walk</span>
             </div>
-            <div class="hud-controls">
-              <button class="btn btn-sm active" data-cam="follow" type="button">Follow</button>
-              <button class="btn btn-sm" data-cam="shoulder" type="button">Phone</button>
-              <button class="btn btn-sm" data-cam="topdown" type="button">Top</button>
-              <button id="openPickerBtn" class="btn btn-sm" type="button">Destinations</button>
-              <button id="autoWalkBtn" class="btn btn-sm" type="button">Auto walk</button>
-              <button class="btn btn-sm active" data-aspect="full" type="button">Full</button>
-              <button class="btn btn-sm" data-aspect="16:9" type="button">16:9</button>
-              <button class="btn btn-sm" data-aspect="9:16" type="button">9:16</button>
-              <button id="hideUiBtn" class="btn btn-sm" type="button">Hide UI</button>
-            </div>
           </div>
 
           <div class="hud-bottom hud-chrome">
@@ -120,12 +113,21 @@ class AreyosWalkApp {
                 <span id="statusText" class="status-text">Scan the QR poster to start.</span>
                 <span id="statusMeta" class="status-meta">No app. No sign-up.</span>
               </div>
-              <div class="controls-hint">WASD / Arrow keys to walk · H to hide UI</div>
+              <div class="controls-hint">WASD / Arrows to walk · H to hide UI</div>
             </div>
 
-            <button id="miniMapBtn" class="phone-overlay-btn" type="button" aria-label="Enlarge phone map">
-              <canvas id="miniMapCanvas" class="phone-overlay-canvas" width="512" height="880"></canvas>
-            </button>
+            <!-- Sleek corner phone bezel: map tap enlarges; all touchables live inside the phone! -->
+            <div class="phone-dock" aria-label="Phone controls">
+              <div class="phone-notch phone-notch-sm"></div>
+              <button id="miniMapBtn" class="phone-map-tap" type="button" aria-label="Open phone menu">
+                <canvas id="miniMapCanvas" class="phone-overlay-canvas" width="512" height="880"></canvas>
+              </button>
+              <div class="phone-dock-bar">
+                <button id="dockPlacesBtn" class="dock-btn" type="button">Places</button>
+                <button id="dockAutoBtn" class="dock-btn" type="button">Auto</button>
+                <button id="dockCamBtn" class="dock-btn dock-btn-cam" type="button">Cam</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -148,32 +150,50 @@ class AreyosWalkApp {
           </div>
         </div>
 
-        <!-- Phase 2: Searchable Destination Picker -->
-        <div id="pickOverlay" class="overlay hidden">
-          <div class="card">
-            <div class="card-head">
-              <h2>Where are you going?</h2>
-              <button id="closePickBtn" class="btn btn-sm" type="button">Close</button>
-            </div>
-            <input id="searchInput" class="search-input" type="search" placeholder="Search reception, pharmacy, lab, OPD..." autocomplete="off" />
-            <div id="destList" class="dest-list"></div>
-          </div>
-        </div>
-
-        <!-- Enlarged Phone Map Modal -->
+        <!-- Full Smartphone App Modal (ALL interactive controls live inside the phone bezel) -->
         <div id="mapModal" class="overlay overlay-clear hidden">
-          <div class="card enlarged-map-card">
-            <div class="card-head" style="width:100%;">
-              <h2>Phone map</h2>
+          <div class="phone-shell" role="dialog" aria-label="areyos phone app">
+            <div class="phone-notch"></div>
+            <div class="phone-head">
+              <div class="phone-tabs">
+                <button id="tabMapBtn" class="phone-tab active" type="button">Map</button>
+                <button id="tabPlacesBtn" class="phone-tab" type="button">Places</button>
+              </div>
               <button id="closeMapModalBtn" class="btn btn-sm" type="button">Close</button>
             </div>
-            <canvas id="enlargedMapCanvas" class="enlarged-map-canvas" width="512" height="880"></canvas>
+
+            <div id="phoneTabMap" class="phone-body phone-body-map">
+              <canvas id="enlargedMapCanvas" class="enlarged-map-canvas" width="512" height="880"></canvas>
+            </div>
+
+            <div id="phoneTabPlaces" class="phone-body phone-body-places hidden">
+              <input id="searchInput" class="search-input" type="search" placeholder="Search reception, pharmacy, lab, OPD..." autocomplete="off" />
+              <div id="destList" class="dest-list"></div>
+            </div>
+
+            <div class="phone-controls-dock">
+              <div class="phone-row-3">
+                <button class="btn btn-sm active" data-cam="follow" type="button">Follow</button>
+                <button class="btn btn-sm" data-cam="shoulder" type="button">Phone</button>
+                <button class="btn btn-sm" data-cam="topdown" type="button">Top</button>
+              </div>
+              <div class="phone-row-3">
+                <button id="autoWalkBtn" class="btn btn-sm" type="button">Auto walk</button>
+                <button id="resetBtn" class="btn btn-sm" type="button">Reset</button>
+                <button id="hideUiBtn" class="btn btn-sm" type="button">Hide UI</button>
+              </div>
+              <div class="phone-row-3 phone-row-aspect">
+                <button class="btn btn-sm active" data-aspect="full" type="button">Full</button>
+                <button class="btn btn-sm" data-aspect="16:9" type="button">16:9</button>
+                <button class="btn btn-sm" data-aspect="9:16" type="button">9:16</button>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Phase 4: Arrival Summary -->
+        <!-- Phase 4: Arrival Summary (clean compact phone-sized card) -->
         <div id="arrivedOverlay" class="overlay hidden">
-          <div class="card">
+          <div class="card card-phone">
             <div class="card-head">
               <div class="card-brand">
                 <img src="./areyos-icon.svg" alt="areyos" />
@@ -207,8 +227,11 @@ class AreyosWalkApp {
     this.hudLayer = document.getElementById("hudLayer")!;
     this.unhideBtn = document.getElementById("unhideBtn") as HTMLButtonElement;
     this.introOverlay = document.getElementById("introOverlay")!;
-    this.pickOverlay = document.getElementById("pickOverlay")!;
     this.mapModal = document.getElementById("mapModal")!;
+    this.phoneTabMap = document.getElementById("phoneTabMap")!;
+    this.phoneTabPlaces = document.getElementById("phoneTabPlaces")!;
+    this.tabMapBtn = document.getElementById("tabMapBtn") as HTMLButtonElement;
+    this.tabPlacesBtn = document.getElementById("tabPlacesBtn") as HTMLButtonElement;
     this.arrivedOverlay = document.getElementById("arrivedOverlay")!;
     this.searchInput = document.getElementById("searchInput") as HTMLInputElement;
     this.destList = document.getElementById("destList")!;
@@ -219,6 +242,7 @@ class AreyosWalkApp {
     this.enlargedMapCanvas = document.getElementById("enlargedMapCanvas") as HTMLCanvasElement;
     this.toastEl = document.getElementById("toast")!;
     this.autoWalkBtn = document.getElementById("autoWalkBtn") as HTMLButtonElement;
+    this.dockAutoBtn = document.getElementById("dockAutoBtn") as HTMLButtonElement;
 
     document.querySelectorAll<HTMLButtonElement>("[data-cam]").forEach((b) => {
       this.camBtns[b.dataset.cam as CameraMode] = b;
@@ -279,29 +303,37 @@ class AreyosWalkApp {
       this.openDestinationPicker();
     });
 
-    document.getElementById("openPickerBtn")!.addEventListener("click", () => {
+    document.getElementById("dockPlacesBtn")!.addEventListener("click", () => {
       if (this.phase === "intro") this.introOverlay.classList.add("hidden");
       this.openDestinationPicker();
     });
 
-    document.getElementById("closePickBtn")!.addEventListener("click", () => {
-      this.pickOverlay.classList.add("hidden");
-      if (!this.currentRoute && this.phase === "pick") {
-        this.phase = "walking";
-      }
+    document.getElementById("dockAutoBtn")!.addEventListener("click", () => {
+      if (this.phase === "intro") this.introOverlay.classList.add("hidden");
+      this.toggleAutoWalk();
     });
+
+    document.getElementById("dockCamBtn")!.addEventListener("click", () => {
+      const order: CameraMode[] = ["follow", "shoulder", "topdown"];
+      const next = order[(order.indexOf(this.cameraRig.mode) + 1) % order.length];
+      this.setCameraMode(next);
+    });
+
+    this.tabMapBtn.addEventListener("click", () => this.showPhoneTab("map"));
+    this.tabPlacesBtn.addEventListener("click", () => this.showPhoneTab("places"));
 
     this.searchInput.addEventListener("input", () => this.renderDestinationList());
 
     document.getElementById("miniMapBtn")!.addEventListener("click", () => {
+      this.showPhoneTab("map");
       this.mapModal.classList.remove("hidden");
       this.copyPhoneCanvas();
     });
     document.getElementById("closeMapModalBtn")!.addEventListener("click", () => {
-      this.mapModal.classList.add("hidden");
+      this.closePhoneModal();
     });
     this.mapModal.addEventListener("click", (e) => {
-      if (e.target === this.mapModal) this.mapModal.classList.add("hidden");
+      if (e.target === this.mapModal) this.closePhoneModal();
     });
 
     document.getElementById("playAgainBtn")!.addEventListener("click", () => {
@@ -313,7 +345,15 @@ class AreyosWalkApp {
       this.openDestinationPicker();
     });
 
-    this.autoWalkBtn.addEventListener("click", () => this.toggleAutoWalk());
+    document.getElementById("resetBtn")!.addEventListener("click", () => {
+      this.closePhoneModal();
+      this.resetToEntrance();
+    });
+
+    this.autoWalkBtn.addEventListener("click", () => {
+      this.closePhoneModal();
+      this.toggleAutoWalk();
+    });
 
     Object.entries(this.camBtns).forEach(([mode, btn]) => {
       btn.addEventListener("click", () => this.setCameraMode(mode as CameraMode));
@@ -323,16 +363,15 @@ class AreyosWalkApp {
       btn.addEventListener("click", () => this.setAspect(asp as FrameAspect));
     });
 
-    document.getElementById("hideUiBtn")!.addEventListener("click", () => this.setUiHidden(true));
+    document.getElementById("hideUiBtn")!.addEventListener("click", () => {
+      this.closePhoneModal();
+      this.setUiHidden(true);
+    });
     this.unhideBtn.addEventListener("click", () => this.setUiHidden(false));
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (!this.mapModal.classList.contains("hidden")) this.mapModal.classList.add("hidden");
-        else if (!this.pickOverlay.classList.contains("hidden")) {
-          this.pickOverlay.classList.add("hidden");
-          if (!this.currentRoute && this.phase === "pick") this.phase = "walking";
-        }
+        if (!this.mapModal.classList.contains("hidden")) this.closePhoneModal();
         return;
       }
       if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
@@ -342,9 +381,36 @@ class AreyosWalkApp {
     });
   }
 
+  private showPhoneTab(tab: "map" | "places"): void {
+    const isPlaces = tab === "places";
+    this.phoneTabMap.classList.toggle("hidden", isPlaces);
+    this.phoneTabPlaces.classList.toggle("hidden", !isPlaces);
+    this.tabMapBtn.classList.toggle("active", !isPlaces);
+    this.tabPlacesBtn.classList.toggle("active", isPlaces);
+    if (isPlaces) {
+      this.renderDestinationList();
+      setTimeout(() => this.searchInput.focus(), 60);
+    } else {
+      this.copyPhoneCanvas();
+    }
+  }
+
+  private closePhoneModal(): void {
+    this.mapModal.classList.add("hidden");
+    if (!this.currentRoute && this.phase === "pick") {
+      this.phase = "walking";
+    }
+  }
+
+  private syncAutoButtons(): void {
+    this.autoWalkBtn.classList.toggle("active", this.autoWalk.active);
+    this.dockAutoBtn.classList.toggle("active", this.autoWalk.active);
+    this.autoWalkBtn.textContent = this.autoWalk.active ? "Stop auto" : "Auto walk";
+  }
+
   private setCameraMode(mode: CameraMode): void {
     this.autoWalk.stop(this.cameraRig);
-    this.autoWalkBtn.classList.remove("active");
+    this.syncAutoButtons();
     this.cameraRig.setMode(mode);
     this.lastCamHighlight = mode;
     Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === mode));
@@ -366,7 +432,7 @@ class AreyosWalkApp {
 
   private resetToEntrance(): void {
     this.autoWalk.stop(this.cameraRig);
-    this.autoWalkBtn.classList.remove("active");
+    this.syncAutoButtons();
     this.toastEl.classList.add("hidden");
     const startNode = this.navigator.getNode(layout.meta.startNodeId)!;
     this.charX = startNode.x;
@@ -387,7 +453,6 @@ class AreyosWalkApp {
     this.phase = "intro";
     this.living.setIntroActive(true);
     this.introOverlay.classList.remove("hidden");
-    this.pickOverlay.classList.add("hidden");
     this.arrivedOverlay.classList.add("hidden");
     this.mapModal.classList.add("hidden");
     this.toastEl.classList.add("hidden");
@@ -407,11 +472,10 @@ class AreyosWalkApp {
     this.phase = "pick";
     this.living.setIntroActive(false);
     this.autoWalk.stop(this.cameraRig);
-    this.autoWalkBtn.classList.remove("active");
+    this.syncAutoButtons();
     this.searchInput.value = "";
-    this.pickOverlay.classList.remove("hidden");
-    this.renderDestinationList();
-    setTimeout(() => this.searchInput.focus(), 60);
+    this.mapModal.classList.remove("hidden");
+    this.showPhoneTab("places");
   }
 
   private renderDestinationList(): void {
@@ -454,7 +518,7 @@ class AreyosWalkApp {
     }
     this.currentRoute = route;
     this.routeVisual.setRoute(route);
-    this.pickOverlay.classList.add("hidden");
+    this.mapModal.classList.add("hidden");
     this.introOverlay.classList.add("hidden");
     this.arrivedOverlay.classList.add("hidden");
     this.phase = "walking";
@@ -474,7 +538,7 @@ class AreyosWalkApp {
   private toggleAutoWalk(): void {
     if (this.autoWalk.active) {
       this.autoWalk.stop(this.cameraRig);
-      this.autoWalkBtn.classList.remove("active");
+      this.syncAutoButtons();
       this.showToast("Auto walk paused");
       return;
     }
@@ -485,7 +549,7 @@ class AreyosWalkApp {
     }
     if (this.currentRoute) {
       this.autoWalk.start(this.currentRoute, this.charX, this.charZ);
-      this.autoWalkBtn.classList.add("active");
+      this.syncAutoButtons();
       this.showToast("Auto walk started");
     }
   }
@@ -517,7 +581,7 @@ class AreyosWalkApp {
     this.phase = "arrived";
     this.living.setIntroActive(false);
     this.autoWalk.stop(this.cameraRig);
-    this.autoWalkBtn.classList.remove("active");
+    this.syncAutoButtons();
     this.toastEl.classList.add("hidden");
     this.elapsedSeconds = Math.max(1, Math.round((performance.now() - this.startTimeMs) / 1000));
     document.getElementById("arrivedTitle")!.textContent = `Reached ${this.currentRoute.destination.name}.`;
@@ -722,13 +786,16 @@ class AreyosWalkApp {
           this.living.setIntroActive(opts.phase === "intro");
           this.introOverlay.classList.toggle("hidden", opts.phase !== "intro");
           if (opts.phase === "walking") {
-            this.pickOverlay.classList.add("hidden");
+            this.mapModal.classList.add("hidden");
             this.arrivedOverlay.classList.add("hidden");
           }
         }
         if (opts.cam) this.setCameraMode(opts.cam);
         if (opts.openPicker) this.openDestinationPicker();
-        if (opts.openMapModal) this.mapModal.classList.remove("hidden");
+        if (opts.openMapModal) {
+          this.showPhoneTab("map");
+          this.mapModal.classList.remove("hidden");
+        }
         if (opts.startAutoWalk) this.toggleAutoWalk();
         if (opts.triggerArrive) this.handleArrival();
 
