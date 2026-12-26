@@ -1,16 +1,16 @@
 # areyos walk
 
-A lightweight 3D web demo showing how **areyos** works inside an expanded single-floor fictional hospital (**88 m × 68 m**, `5,984 m²`): scan any QR banner on a wall or pedestal, pick a starting point and destination, and walk in first person by reading the static phone map.
+A lightweight 3D web demo showing how **areyos** works inside an expanded single-floor fictional hospital (**88 m × 68 m**, `5,984 m²`): scan any QR banner on a wall or pedestal, pick a starting point and destination, and walk from a clean overhead architectural view by reading the static phone map.
 
 - **Stack:** Vite + TypeScript + Three.js (static build, zero backend)
 - **Download budget:** `~630 KB` raw `dist/` (`~150 KB` gzipped JS/CSS/HTML + self-hosted Inter woff2 + SVG icon), well under 10 MB
 - **Scene footprint (headless Chrome check):** `28–896` draw calls, `236–11,008` triangles (including 8 ambient corridor walkers, 5 counter staff, 3 seated visitors, animated lifts, and corridor landmarks)
 - **Scale:** One expansive **5 × 4 corridor grid**, **26 searchable departments** (+ Main Entrance), **24 QR banners** (`1` Main Entrance pedestal + `23` wall banners across every wing, hall, and corner), **18 framed paintings**, **5 clocks**, **4 water coolers**, and **11 planters**
 - **Controls:**
-  - `WASD` / Arrow keys on desktop (`First person` steers forward/back + turn; `Overhead` uses screen-aligned axes)
+  - `WASD` / Arrow keys on desktop (screen-aligned North/South/West/East matching the map)
   - Virtual joystick on touch screens
   - `H` to hide/show UI for clean screen recording
-  - All interactive controls (`Map | Places`, `From`/`To` searchable planner with `↑↓` swap, `First person | Overhead`, `Auto walk`, `Reset`, `Hide UI`, desktop `Full | 16:9 | 9:16`, nearby `Scan QR`) live inside the phone bezel.
+  - All interactive controls (`Map | Places`, `From`/`To` searchable planner with `↑↓` swap, `Auto walk`, `Reset`, `Hide UI`, desktop `Full | 16:9 | 9:16`, nearby `Scan QR`) live inside the phone bezel.
 
 ## Run Locally
 ```bash

@@ -290,7 +290,7 @@ html, body {
 .phone-dock-bar {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 3px;
 }
 .dock-btn {
@@ -318,8 +318,6 @@ html, body {
   .joystick-base { width: 88px; height: 88px; }
   .joystick-knob { width: 36px; height: 36px; }
   .phone-dock { width: 128px; padding: 4px 4px 5px; border-radius: 18px; }
-  .phone-dock-bar { grid-template-columns: 1fr 1fr; }
-  .dock-btn-cam { display: none; }
   .dock-btn { min-height: 30px; font-size: 11px; }
   .controls-hint { display: none; }
 }
@@ -642,15 +640,6 @@ html, body {
   border-top: 1px solid var(--line);
   flex-shrink: 0;
 }
-.phone-row-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.phone-row-2 .btn-sm {
-  min-height: 34px;
-  padding: 5px 6px;
-}
 .phone-row-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -666,7 +655,6 @@ html, body {
     padding: 8px;
   }
   .phone-row-aspect { display: none; }
-  .phone-row-2 .btn-sm,
   .phone-row-3 .btn-sm { min-height: 40px; font-size: 13px; }
   .phone-tab { min-height: 38px; }
 }

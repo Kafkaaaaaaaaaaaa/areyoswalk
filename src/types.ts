@@ -89,7 +89,7 @@ export interface FloorLayout {
   };
 }
 
-export type CameraMode = "firstperson" | "topdown";
+export type CameraMode = "topdown";
 export type GamePhase = "intro" | "pick" | "walking" | "arrived";
 export type FrameAspect = "full" | "16:9" | "9:16";
 

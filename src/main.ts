@@ -47,7 +47,6 @@ class AreyosWalkApp {
   private charZ = 31.3;
   private charYaw = Math.PI;
   private moveSpeed = 0;
-  private lastCamHighlight: CameraMode = "firstperson";
   private currentRoute: RouteResult | null = null;
   private startTimeMs = 0;
   private elapsedSeconds = 0;
@@ -81,7 +80,6 @@ class AreyosWalkApp {
   private autoWalkBtn!: HTMLButtonElement;
   private dockAutoBtn!: HTMLButtonElement;
   private dockActionBtn!: HTMLButtonElement;
-  private camBtns: Record<CameraMode, HTMLButtonElement> = {} as Record<CameraMode, HTMLButtonElement>;
   private aspectBtns: Record<FrameAspect, HTMLButtonElement> = {} as Record<FrameAspect, HTMLButtonElement>;
 
   private lastFrameMs = performance.now();
@@ -138,7 +136,6 @@ class AreyosWalkApp {
               <div class="phone-dock-bar">
                 <button id="dockPlacesBtn" class="dock-btn" type="button">Places</button>
                 <button id="dockAutoBtn" class="dock-btn" type="button">Auto</button>
-                <button id="dockCamBtn" class="dock-btn dock-btn-cam" type="button">Cam</button>
               </div>
             </div>
           </div>
@@ -157,7 +154,7 @@ class AreyosWalkApp {
               <span class="status-label">Main floor</span>
             </div>
             <h1>Scan the entrance QR to begin.</h1>
-            <p>Walk across a large fictional hospital floor using the static map on your phone. Follow the blue line in your hand, not on the floor.</p>
+            <p>Walk across a large fictional hospital floor from overhead using the static map on your phone. Follow the blue line in your hand, not on the floor.</p>
             <button id="scanQrBtn" class="btn btn-action" type="button">Scan QR poster</button>
             <p class="fine">areyos shows a fixed route from the scanned QR banner with no live tracking pointer. Follow the door signs, framed paintings, and corridor landmarks.</p>
           </div>
@@ -198,10 +195,6 @@ class AreyosWalkApp {
             </div>
 
             <div class="phone-controls-dock">
-              <div class="phone-row-2">
-                <button class="btn btn-sm active" data-cam="firstperson" type="button">First person</button>
-                <button class="btn btn-sm" data-cam="topdown" type="button">Overhead</button>
-              </div>
               <div class="phone-row-3">
                 <button id="autoWalkBtn" class="btn btn-sm" type="button">Auto walk</button>
                 <button id="resetBtn" class="btn btn-sm" type="button">Reset</button>
@@ -274,9 +267,6 @@ class AreyosWalkApp {
     this.dockAutoBtn = document.getElementById("dockAutoBtn") as HTMLButtonElement;
     this.dockActionBtn = document.getElementById("dockActionBtn") as HTMLButtonElement;
 
-    document.querySelectorAll<HTMLButtonElement>("[data-cam]").forEach((b) => {
-      this.camBtns[b.dataset.cam as CameraMode] = b;
-    });
     document.querySelectorAll<HTMLButtonElement>("[data-aspect]").forEach((b) => {
       this.aspectBtns[b.dataset.aspect as FrameAspect] = b;
     });
@@ -343,11 +333,6 @@ class AreyosWalkApp {
       this.toggleAutoWalk();
     });
 
-    document.getElementById("dockCamBtn")!.addEventListener("click", () => {
-      const next: CameraMode = this.cameraRig.mode === "firstperson" ? "topdown" : "firstperson";
-      this.setCameraMode(next);
-    });
-
     this.tabMapBtn.addEventListener("click", () => this.showPhoneTab("map"));
     this.tabPlacesBtn.addEventListener("click", () => this.showPhoneTab("places"));
 
@@ -402,10 +387,6 @@ class AreyosWalkApp {
       this.toggleAutoWalk();
     });
 
-    Object.entries(this.camBtns).forEach(([mode, btn]) => {
-      btn.addEventListener("click", () => this.setCameraMode(mode as CameraMode));
-    });
-
     Object.entries(this.aspectBtns).forEach(([asp, btn]) => {
       btn.addEventListener("click", () => this.setAspect(asp as FrameAspect));
     });
@@ -453,14 +434,6 @@ class AreyosWalkApp {
     this.autoWalkBtn.classList.toggle("active", this.autoWalk.active);
     this.dockAutoBtn.classList.toggle("active", this.autoWalk.active);
     this.autoWalkBtn.textContent = this.autoWalk.active ? "Stop auto" : "Auto walk";
-  }
-
-  private setCameraMode(mode: CameraMode): void {
-    this.autoWalk.stop(this.cameraRig);
-    this.syncAutoButtons();
-    this.cameraRig.setMode(mode);
-    this.lastCamHighlight = mode;
-    Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === mode));
   }
 
   private setAspect(asp: FrameAspect): void {
@@ -792,84 +765,43 @@ class AreyosWalkApp {
         this.charZ = res.z;
         this.charYaw = res.yaw;
         this.moveSpeed = res.speed;
-        if (this.cameraRig.mode !== this.lastCamHighlight) {
-          this.lastCamHighlight = this.cameraRig.mode;
-          Object.entries(this.camBtns).forEach(([m, b]) => b.classList.toggle("active", m === this.cameraRig.mode));
-        }
         if (res.arrived) {
           this.handleArrival();
         }
       } else {
         const axes = this.input.getAxes();
-        const walkSpeed = 2.55; // calm, comfortable pace across the larger 88m hospital floor
-        const turnRate = 1.85;  // smooth, predictable steering (~106 deg/s)
+        const walkSpeed = 2.85; // calm, responsive pace aligned with overhead view
+        const mag = Math.hypot(axes.x, axes.y);
+        if (mag > 0.04) {
+          const scale = Math.min(1, mag);
+          const vx = (axes.x / mag) * walkSpeed * scale;
+          const vz = (axes.y / mag) * walkSpeed * scale;
+          const pushed = this.living.resolvePlayerPush(
+            this.charX + vx * dt,
+            this.charZ + vz * dt,
+            layout.meta.playerRadius
+          );
+          const resolved = resolvePlayerCollisions(
+            pushed.x,
+            pushed.z,
+            layout.meta.playerRadius,
+            layout.walls,
+            layout.meta.bounds
+          );
+          const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
+          this.charX = resolved.x;
+          this.charZ = resolved.z;
+          const targetSpeed = dt > 0 ? actualDist / dt : 0;
+          this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
 
-        if (this.cameraRig.mode === "topdown") {
-          const mag = Math.hypot(axes.x, axes.y);
-          if (mag > 0.04) {
-            const scale = Math.min(1, mag);
-            const vx = (axes.x / mag) * walkSpeed * scale;
-            const vz = (axes.y / mag) * walkSpeed * scale;
-            const pushed = this.living.resolvePlayerPush(
-              this.charX + vx * dt,
-              this.charZ + vz * dt,
-              layout.meta.playerRadius
-            );
-            const resolved = resolvePlayerCollisions(
-              pushed.x,
-              pushed.z,
-              layout.meta.playerRadius,
-              layout.walls,
-              layout.meta.bounds
-            );
-            const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
-            this.charX = resolved.x;
-            this.charZ = resolved.z;
-            const targetSpeed = dt > 0 ? actualDist / dt : 0;
-            this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
-
-            const goalYaw = Math.atan2(vx, vz);
-            let diff = goalYaw - this.charYaw;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            this.charYaw += diff * (1 - Math.exp(-dt * 7));
-          } else {
-            this.moveSpeed *= Math.exp(-dt * 24);
-            if (this.moveSpeed < 0.04) this.moveSpeed = 0;
-          }
+          const goalYaw = Math.atan2(vx, vz);
+          let diff = goalYaw - this.charYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.charYaw += diff * (1 - Math.exp(-dt * 7));
         } else {
-          if (Math.abs(axes.x) > 0.04) {
-            this.charYaw -= axes.x * turnRate * dt;
-          }
-          const fwdInput = -axes.y;
-          if (Math.abs(fwdInput) > 0.04) {
-            const speedFactor = fwdInput < 0 ? 0.65 : 1.0;
-            const fwdX = Math.sin(this.charYaw);
-            const fwdZ = Math.cos(this.charYaw);
-            const vx = fwdX * fwdInput * walkSpeed * speedFactor;
-            const vz = fwdZ * fwdInput * walkSpeed * speedFactor;
-
-            const pushed = this.living.resolvePlayerPush(
-              this.charX + vx * dt,
-              this.charZ + vz * dt,
-              layout.meta.playerRadius
-            );
-            const resolved = resolvePlayerCollisions(
-              pushed.x,
-              pushed.z,
-              layout.meta.playerRadius,
-              layout.walls,
-              layout.meta.bounds
-            );
-            const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
-            this.charX = resolved.x;
-            this.charZ = resolved.z;
-            const targetSpeed = dt > 0 ? actualDist / dt : 0;
-            this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
-          } else {
-            this.moveSpeed *= Math.exp(-dt * 24);
-            if (this.moveSpeed < 0.04) this.moveSpeed = 0;
-          }
+          this.moveSpeed *= Math.exp(-dt * 24);
+          if (this.moveSpeed < 0.04) this.moveSpeed = 0;
         }
       }
 
@@ -921,7 +853,7 @@ class AreyosWalkApp {
       else if (this.lastInstruction.includes("Right")) turnGlance = -1;
     }
 
-    this.character.root.visible = this.cameraRig.mode !== "firstperson";
+    this.character.root.visible = true;
     this.living.update(dt, nowMs / 1000);
     this.character.root.position.set(this.charX, 0, this.charZ);
     this.character.root.rotation.y = this.charYaw;
@@ -973,7 +905,7 @@ class AreyosWalkApp {
             this.arrivedOverlay.classList.add("hidden");
           }
         }
-        if (opts.cam) this.setCameraMode(opts.cam);
+        if (opts.cam) this.cameraRig.setMode(opts.cam);
         if (opts.openPicker) this.openDestinationPicker();
         if (opts.openMapModal) {
           this.showPhoneTab("map");
@@ -982,7 +914,7 @@ class AreyosWalkApp {
         if (opts.startAutoWalk) this.toggleAutoWalk();
         if (opts.triggerArrive) this.handleArrival();
 
-        this.character.root.visible = this.cameraRig.mode !== "firstperson";
+        this.character.root.visible = true;
         this.character.root.position.set(this.charX, 0, this.charZ);
         this.character.root.rotation.y = this.charYaw;
         this.character.update(0.016, opts.phase === "walking" ? 3.2 : 0);
@@ -1000,6 +932,7 @@ class AreyosWalkApp {
         bounds: layout.meta.bounds,
         roomCount: SEARCHABLE_DESTINATIONS.length,
         kioskCount: layout.qrKiosks?.length ?? 1,
+        cam: this.cameraRig.mode,
         startNode: this.activeStartNodeId,
         startLabel: this.activeStartLabel,
         targetId: this.targetRoom?.id ?? null,

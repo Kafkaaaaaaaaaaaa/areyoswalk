@@ -2,27 +2,26 @@ import * as THREE from "three";
 import type { CameraMode, FloorLayout } from "../types";
 
 /**
- * First-person wall-safe camera rig:
- * - "firstperson" (default): eye-level POV walking directly through the hospital corridors
- * - "topdown": clean overhead architectural view
+ * Overhead-only architectural camera rig:
+ * Clean top-down view framing the miniature walker, corridor landmarks, and rooms
+ * in direct alignment with the static phone map (zero wall clipping, zero camera toggle).
  */
 export class CameraRig {
-  public mode: CameraMode = "firstperson";
+  public mode: CameraMode = "topdown";
   private camera: THREE.PerspectiveCamera;
   private qrPoster: FloorLayout["qrPoster"];
   private currentPos = new THREE.Vector3();
   private currentLook = new THREE.Vector3();
   private initialized = false;
   private cinematicOverride: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
-  private bobPhase = 0;
 
   constructor(camera: THREE.PerspectiveCamera, layout: FloorLayout) {
     this.camera = camera;
     this.qrPoster = layout.qrPoster;
   }
 
-  setMode(mode: CameraMode): void {
-    this.mode = mode;
+  setMode(_mode: CameraMode): void {
+    this.mode = "topdown";
     this.cinematicOverride = null;
   }
 
@@ -35,17 +34,17 @@ export class CameraRig {
   }
 
   /**
-   * First-person intro eye-level framing right at Main Entrance looking toward the QR poster.
+   * Clean overhead intro framing centered on the Main Entrance foyer and QR pedestal.
    */
   getIntroTargets(charX: number, charZ: number): { pos: THREE.Vector3; look: THREE.Vector3 } {
     return {
-      pos: new THREE.Vector3(charX - 0.35, 1.62, charZ + 0.5),
-      look: new THREE.Vector3(this.qrPoster.x * 0.58, 1.44, this.qrPoster.z),
+      pos: new THREE.Vector3(charX - 0.6, 13.5, charZ + 5.2),
+      look: new THREE.Vector3((charX + this.qrPoster.x) * 0.45, 0.3, (charZ + this.qrPoster.z) * 0.5),
     };
   }
 
   snap(charX: number, charZ: number, charYaw: number, phoneWorldPos: THREE.Vector3): void {
-    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos, 0);
+    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos);
     this.currentPos.copy(pos);
     this.currentLook.copy(look);
     this.camera.position.copy(pos);
@@ -56,9 +55,8 @@ export class CameraRig {
   private computeDesired(
     charX: number,
     charZ: number,
-    charYaw: number,
-    _phoneWorldPos: THREE.Vector3,
-    headBob: number
+    _charYaw: number,
+    _phoneWorldPos: THREE.Vector3
   ): { pos: THREE.Vector3; look: THREE.Vector3 } {
     if (this.cinematicOverride) {
       return {
@@ -67,21 +65,9 @@ export class CameraRig {
       };
     }
 
-    const fwdX = Math.sin(charYaw);
-    const fwdZ = Math.cos(charYaw);
-
-    if (this.mode === "topdown") {
-      return {
-        pos: new THREE.Vector3(charX, 30.0, charZ + 5.5),
-        look: new THREE.Vector3(charX, 0.2, charZ),
-      };
-    }
-
-    // True first-person eye-height POV (zero third-person, zero lag, zero wall clipping)
-    const eyeY = 1.62 + headBob;
     return {
-      pos: new THREE.Vector3(charX, eyeY, charZ),
-      look: new THREE.Vector3(charX + fwdX * 6.0, 1.56 + headBob * 0.5, charZ + fwdZ * 6.0),
+      pos: new THREE.Vector3(charX, 30.0, charZ + 5.5),
+      look: new THREE.Vector3(charX, 0.2, charZ),
     };
   }
 
@@ -91,17 +77,10 @@ export class CameraRig {
     charZ: number,
     charYaw: number,
     phoneWorldPos: THREE.Vector3,
-    moveSpeed = 0
+    _moveSpeed = 0
   ): void {
-    if (moveSpeed > 0.15) {
-      this.bobPhase += dt * (5.2 + moveSpeed * 1.4);
-    }
-    const bobAmp = Math.min(1, moveSpeed / 2.2) * 0.022;
-    const headBob = Math.sin(this.bobPhase) * bobAmp;
-
-    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos, headBob);
-    if (!this.initialized || this.mode === "firstperson") {
-      // Direct lock in first person = zero drift, zero rubber-band lag
+    const { pos, look } = this.computeDesired(charX, charZ, charYaw, phoneWorldPos);
+    if (!this.initialized) {
       this.currentPos.copy(pos);
       this.currentLook.copy(look);
       this.initialized = true;

@@ -56,9 +56,9 @@ export class AutoWalkController {
 
     this.elapsed += dt;
 
-    // Smooth first-person POV throughout Auto walk
+    // Clean overhead camera throughout Auto walk
     cameraRig.setCinematic(null, null);
-    cameraRig.setMode("firstperson");
+    cameraRig.setMode("topdown");
 
     // Brief 0.9s opening pause before stepping off
     if (this.elapsed < 0.9) {
