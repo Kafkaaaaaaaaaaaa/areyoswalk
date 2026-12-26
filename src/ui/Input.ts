@@ -59,9 +59,18 @@ export class InputController {
     if (this.joyKnob) {
       this.joyKnob.style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
     }
+    // Larger radial deadzone (18%) prevents resting-thumb drift; power curve softens sensitivity
+    const raw = clamped / Math.max(1, this.joyRadius);
+    const deadzone = 0.18;
+    if (raw <= deadzone) {
+      this.joyVec = { x: 0, y: 0 };
+      return;
+    }
+    const rescaled = (raw - deadzone) / (1 - deadzone);
+    const eased = Math.pow(rescaled, 1.65);
     this.joyVec = {
-      x: dist > 4 ? ox / this.joyRadius : 0,
-      y: dist > 4 ? oy / this.joyRadius : 0,
+      x: Math.cos(ang) * eased,
+      y: Math.sin(ang) * eased,
     };
   }
 
@@ -95,11 +104,8 @@ export class InputController {
     if (this.keys.has("a") || this.keys.has("arrowleft")) x -= 1;
     if (this.keys.has("d") || this.keys.has("arrowright")) x += 1;
 
-    const len = Math.hypot(x, y);
-    if (len > 1) {
-      x /= len;
-      y /= len;
-    }
+    x = Math.max(-1, Math.min(1, x));
+    y = Math.max(-1, Math.min(1, y));
     return { x, y };
   }
 

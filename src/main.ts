@@ -562,51 +562,78 @@ class AreyosWalkApp {
         }
       } else {
         const axes = this.input.getAxes();
-        const mag = Math.hypot(axes.x, axes.y);
-        if (mag > 0.05) {
-          const walkSpeed = 3.55;
-          let mx = axes.x;
-          let mz = axes.y;
-          // In follow/shoulder mode, move relative to character's camera view direction
-          if (this.cameraRig.mode !== "topdown") {
-            const camDir = new THREE.Vector3();
-            this.camera.getWorldDirection(camDir);
-            camDir.y = 0;
-            camDir.normalize();
-            const camRight = new THREE.Vector3().crossVectors(camDir, THREE.Object3D.DEFAULT_UP).normalize();
-            const worldX = camDir.x * -axes.y + camRight.x * axes.x;
-            const worldZ = camDir.z * -axes.y + camRight.z * axes.x;
-            mx = worldX;
-            mz = worldZ;
+        const walkSpeed = 2.25; // calm indoor walking pace
+        const turnRate = 1.85;  // smooth, predictable steering (~106 deg/s)
+
+        if (this.cameraRig.mode === "topdown") {
+          // Overhead map view: direct screen-aligned world axes (W=North, S=South, A=West, D=East)
+          const mag = Math.hypot(axes.x, axes.y);
+          if (mag > 0.04) {
+            const scale = Math.min(1, mag);
+            const vx = (axes.x / mag) * walkSpeed * scale;
+            const vz = (axes.y / mag) * walkSpeed * scale;
+            const pushed = this.living.resolvePlayerPush(
+              this.charX + vx * dt,
+              this.charZ + vz * dt,
+              layout.meta.playerRadius
+            );
+            const resolved = resolvePlayerCollisions(
+              pushed.x,
+              pushed.z,
+              layout.meta.playerRadius,
+              layout.walls,
+              layout.meta.bounds
+            );
+            const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
+            this.charX = resolved.x;
+            this.charZ = resolved.z;
+            const targetSpeed = dt > 0 ? actualDist / dt : 0;
+            this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
+
+            const goalYaw = Math.atan2(vx, vz);
+            let diff = goalYaw - this.charYaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            this.charYaw += diff * (1 - Math.exp(-dt * 7));
+          } else {
+            this.moveSpeed *= Math.exp(-dt * 24);
+            if (this.moveSpeed < 0.04) this.moveSpeed = 0;
           }
-          const l = Math.hypot(mx, mz) || 1;
-          const vx = (mx / l) * walkSpeed * Math.min(1, mag);
-          const vz = (mz / l) * walkSpeed * Math.min(1, mag);
-
-          let nx = this.charX + vx * dt;
-          let nz = this.charZ + vz * dt;
-          const pushed = this.living.resolvePlayerPush(nx, nz, layout.meta.playerRadius);
-          const resolved = resolvePlayerCollisions(
-            pushed.x,
-            pushed.z,
-            layout.meta.playerRadius,
-            layout.walls,
-            layout.meta.bounds
-          );
-          const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
-          this.charX = resolved.x;
-          this.charZ = resolved.z;
-          const targetSpeed = dt > 0 ? actualDist / dt : 0;
-          this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 12));
-
-          const goalYaw = Math.atan2(vx, vz);
-          let diff = goalYaw - this.charYaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          this.charYaw += diff * (1 - Math.exp(-dt * 9));
         } else {
-          this.moveSpeed *= Math.exp(-dt * 12);
-          if (this.moveSpeed < 0.05) this.moveSpeed = 0;
+          // Follow / Phone view: stable heading control (eliminates camera-feedback drift & swerving)
+          if (Math.abs(axes.x) > 0.04) {
+            this.charYaw -= axes.x * turnRate * dt;
+          }
+          const fwdInput = -axes.y;
+          if (Math.abs(fwdInput) > 0.04) {
+            const speedFactor = fwdInput < 0 ? 0.65 : 1.0; // gentle reverse step without spinning 180 deg
+            const fwdX = Math.sin(this.charYaw);
+            const fwdZ = Math.cos(this.charYaw);
+            const vx = fwdX * fwdInput * walkSpeed * speedFactor;
+            const vz = fwdZ * fwdInput * walkSpeed * speedFactor;
+
+            const pushed = this.living.resolvePlayerPush(
+              this.charX + vx * dt,
+              this.charZ + vz * dt,
+              layout.meta.playerRadius
+            );
+            const resolved = resolvePlayerCollisions(
+              pushed.x,
+              pushed.z,
+              layout.meta.playerRadius,
+              layout.walls,
+              layout.meta.bounds
+            );
+            const actualDist = Math.hypot(resolved.x - this.charX, resolved.z - this.charZ);
+            this.charX = resolved.x;
+            this.charZ = resolved.z;
+            const targetSpeed = dt > 0 ? actualDist / dt : 0;
+            this.moveSpeed += (targetSpeed - this.moveSpeed) * (1 - Math.exp(-dt * 18));
+          } else {
+            // Crisp stop with zero coasting drift
+            this.moveSpeed *= Math.exp(-dt * 24);
+            if (this.moveSpeed < 0.04) this.moveSpeed = 0;
+          }
         }
       }
 
@@ -725,6 +752,8 @@ class AreyosWalkApp {
         phase: this.phase,
         wrongTurns: this.wrongTurns,
         routeNodes: this.currentRoute?.nodeIds ?? [],
+        yaw: Number(this.charYaw.toFixed(4)),
+        speed: Number(this.moveSpeed.toFixed(3)),
         pos: [Number(this.charX.toFixed(2)), Number(this.charZ.toFixed(2))],
         camPos: [
           Number(this.camera.position.x.toFixed(2)),

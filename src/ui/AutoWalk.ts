@@ -11,7 +11,7 @@ export class AutoWalkController {
   private route: RouteResult | null = null;
   private segIdx = 0;
   private elapsed = 0;
-  private readonly speed = 3.1;
+  private readonly speed = 2.2;
 
   start(route: RouteResult): void {
     this.route = route;
@@ -79,7 +79,7 @@ export class AutoWalkController {
       let diff = goalYaw - charYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      nyaw = charYaw + diff * (1 - Math.exp(-dt * 8));
+      nyaw = charYaw + diff * (1 - Math.exp(-dt * 5.5));
     }
 
     // Cinematic camera cycle (keeps screen recordings varied & crisp!)

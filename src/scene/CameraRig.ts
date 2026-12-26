@@ -133,9 +133,11 @@ export class CameraRig {
       this.currentLook.copy(look);
       this.initialized = true;
     } else {
-      const k = 1 - Math.exp(-dt * (this.mode === "shoulder" ? 11 : 7));
+      // Matched damping on position & look target eliminates rubber-banding / overshoot drift
+      const rate = this.mode === "shoulder" ? 13 : this.mode === "topdown" ? 9 : 11;
+      const k = Math.min(1, 1 - Math.exp(-dt * rate));
       this.currentPos.lerp(pos, k);
-      this.currentLook.lerp(look, k * 1.25);
+      this.currentLook.lerp(look, k);
     }
 
     // Secondary hard safety clamp on interpolated position so transitions never briefly clip walls

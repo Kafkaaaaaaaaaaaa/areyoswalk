@@ -323,6 +323,6 @@ export class Character {
     // Tilt head & neck gently downward toward the smartphone, with subtle glance toward upcoming turns
     this.neck.rotation.x = THREE.MathUtils.lerp(0, 0.14, pw);
     this.head.rotation.x = THREE.MathUtils.lerp(0, 0.25 + breath * 0.015, pw);
-    this.head.rotation.y = THREE.MathUtils.lerp(0, -0.18, pw) + this.currentGlance * 0.24;
+    this.head.rotation.y = THREE.MathUtils.lerp(0, -0.18, pw) + this.currentGlance * 0.14;
   }
 }
